@@ -1,44 +1,34 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { FiChevronDown, FiCreditCard, FiLogOut, FiMenu, FiSettings } from 'react-icons/fi'
+import { FiCreditCard, FiLogOut, FiMenu, FiSettings } from 'react-icons/fi'
 import { GiArtificialHive } from 'react-icons/gi'
 import { preparationTools } from '../utils/preparationTools'
 
 export default function WorkspaceNav({ user, onLogout }) {
     const account = useRef(null)
-    const features = useRef(null)
     const accountTrigger = useRef(null)
-    const featuresTrigger = useRef(null)
     const accountId = useId()
-    const featuresId = useId()
-    const [openMenu, setOpenMenu] = useState(null)
-    const featuresOpen = openMenu === 'features'
-    const accountOpen = openMenu === 'account'
+    const [accountOpen, setAccountOpen] = useState(false)
     const initials = user?.name?.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'U'
 
     useEffect(() => {
-        if (!openMenu) return
-        const active = openMenu === 'features' ? features : account
+        if (!accountOpen) return
         function dismiss(event) {
-            if (!active.current?.contains(event.target)) setOpenMenu(null)
+            if (!account.current?.contains(event.target)) setAccountOpen(false)
         }
         document.addEventListener('pointerdown', dismiss)
         return () => document.removeEventListener('pointerdown', dismiss)
-    }, [openMenu])
-
-    function toggle(menu) {
-        setOpenMenu(current => current === menu ? null : menu)
-    }
+    }, [accountOpen])
 
     function dismissOnBlur(event) {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpenMenu(null)
+        if (!event.currentTarget.contains(event.relatedTarget)) setAccountOpen(false)
     }
 
-    function dismissOnEscape(event, trigger, open) {
-        if (open && event.key === 'Escape') {
+    function dismissOnEscape(event) {
+        if (accountOpen && event.key === 'Escape') {
             event.preventDefault()
-            setOpenMenu(null)
-            trigger.current?.focus()
+            setAccountOpen(false)
+            accountTrigger.current?.focus()
         }
     }
 
@@ -51,28 +41,21 @@ export default function WorkspaceNav({ user, onLogout }) {
                 <nav className="workspace-tabbar" aria-label="Primary navigation">
                     <NavLink to="/dashboard" end>Overview</NavLink>
                     <NavLink to="/interview">Practice</NavLink>
-                    <div ref={features} className="workspace-features" onBlur={dismissOnBlur}
-                        onKeyDown={event => dismissOnEscape(event, featuresTrigger, featuresOpen)}>
-                        <button ref={featuresTrigger} type="button" className="workspace-features-trigger"
-                            aria-controls={featuresId} aria-expanded={featuresOpen} onClick={() => toggle('features')}>
-                            Features <FiChevronDown aria-hidden />
-                        </button>
-                        <ul id={featuresId} hidden={!featuresOpen} aria-label="Preparation tools" className="workspace-menu-panel workspace-features-panel">
-                            {preparationTools.map(({ title, to, icon: Icon }) => (
-                                <li key={to}><Link to={to} onClick={() => setOpenMenu(null)}><Icon aria-hidden /> {title}</Link></li>
-                            ))}
-                        </ul>
-                    </div>
+                    {preparationTools.map(({ title, compactLabel, to }) => (
+                        <NavLink key={to} to={to}>
+                            <span className="workspace-tab-label">{title}</span>
+                            <span className="workspace-tab-label-compact">{compactLabel}</span>
+                        </NavLink>
+                    ))}
                 </nav>
                 <div className="workspace-topbar-actions">
                     <Link to="/billing" className="workspace-coin-link" aria-label={`${user?.interviewCoin ?? 'Unknown'} coins, open billing`}>
                         <FiCreditCard aria-hidden /><span>{user?.interviewCoin ?? '—'} coins</span>
                     </Link>
-                    <div ref={account} className="workspace-account-menu" onBlur={dismissOnBlur}
-                        onKeyDown={event => dismissOnEscape(event, accountTrigger, accountOpen)}>
+                    <div ref={account} className="workspace-account-menu" onBlur={dismissOnBlur} onKeyDown={dismissOnEscape}>
                         <button ref={accountTrigger} type="button" className="workspace-icon-button workspace-menu-trigger"
                             aria-label="Account menu" aria-controls={accountId} aria-expanded={accountOpen}
-                            onClick={() => toggle('account')}>
+                            onClick={() => setAccountOpen(open => !open)}>
                             <FiMenu aria-hidden />
                         </button>
                         <section id={accountId} hidden={!accountOpen} aria-label="Account actions" className="workspace-menu-panel">
@@ -81,8 +64,8 @@ export default function WorkspaceNav({ user, onLogout }) {
                                 <div><strong>{user?.name || 'Your account'}</strong>{user?.email && <span>{user.email}</span>}</div>
                             </header>
                             <div className="workspace-account-actions">
-                                <Link to="/settings" onClick={() => setOpenMenu(null)}><FiSettings aria-hidden /> Settings</Link>
-                                <button type="button" className="workspace-signout" onClick={() => { setOpenMenu(null); onLogout() }}><FiLogOut aria-hidden /> Sign out</button>
+                                <Link to="/settings" onClick={() => setAccountOpen(false)}><FiSettings aria-hidden /> Settings</Link>
+                                <button type="button" className="workspace-signout" onClick={() => { setAccountOpen(false); onLogout() }}><FiLogOut aria-hidden /> Sign out</button>
                             </div>
                         </section>
                     </div>

@@ -1,35 +1,37 @@
-import React from 'react'
+import { useId } from 'react'
 import { FiPlus, FiTrash2 } from 'react-icons/fi'
 
 function Input({label, value, onChange, placeholder, type = "text"}){
+    const id = useId()
     return(
         <div className='flex flex-col gap-1'>
-            <label className='text-[10px] font-semibold text-black/70 uppercase tracking-wider'>
+            <label htmlFor={id} className="text-sm font-bold text-[var(--fai-ink)]">
                 {label}
             </label>
-            <input 
+            <input id={id}
             type={type}
             placeholder={placeholder}
             onChange={(e)=>onChange(e.target.value)}
             value={value}
-            className='bg-white border-2 border-black/25 text-[#0A0A0A] text-xs rounded-lg px-2.5 py-2 outline-none focus:border-black/60 transition-colors placeholder-black/30 shadow-[0_2px_8px_rgba(0,0,0,0.04)]'
+            className="min-h-11 rounded-xl border border-[var(--fai-field-border)] bg-[var(--fai-field)] px-3 py-2 text-base text-[var(--fai-ink)] placeholder:text-[var(--fai-muted)]"
             />
         </div>
     )
 }
 
 function TextArea({label, value, onChange, placeholder, rows = 3}){
+    const id = useId()
     return(
         <div className='flex flex-col gap-1'>
-            <label className='text-[10px] font-semibold text-black/70 uppercase tracking-wider'>
+            <label htmlFor={id} className="text-sm font-bold text-[var(--fai-ink)]">
                 {label}
             </label>
-            <textarea 
+            <textarea id={id}
             placeholder={placeholder}
             onChange={(e)=>onChange(e.target.value)}
             value={value}
             rows={rows}
-            className='bg-white border-2 border-black/25 text-[#0A0A0A] text-xs rounded-lg px-2.5 py-2 outline-none focus:border-black/60 transition-colors placeholder-black/30 resize-none shadow-[0_2px_8px_rgba(0,0,0,0.04)]'
+            className="rounded-xl border border-[var(--fai-field-border)] bg-[var(--fai-field)] px-3 py-2 text-base text-[var(--fai-ink)] placeholder:text-[var(--fai-muted)]"
             />
         </div>
     )
@@ -37,9 +39,9 @@ function TextArea({label, value, onChange, placeholder, rows = 3}){
 
 function EntryCard({ children, onRemove }){
     return(
-        <div className='relative overflow-hidden bg-[#F8F9FA] border-2 border-black/15 rounded-xl p-3 shadow-[0_2px_10px_rgba(0,0,0,0.05)]'>
+        <div className='relative overflow-hidden bg-[#F8F9FA] border-2 border-[var(--fai-line)] rounded-xl p-3 shadow-[0_2px_10px_rgba(0,0,0,0.05)]'>
             <button onClick={onRemove}
-            className='absolute top-2.5 right-2.5 z-10 text-black/35 hover:text-red-500 transition-colors'>
+            className='absolute top-2.5 right-2.5 z-10 text-[var(--fai-muted)] hover:text-red-500 transition-colors'>
             <FiTrash2 size={13}/>
             </button>
             <div className='relative flex flex-col gap-2.5 pr-6'>{children}</div>
@@ -77,7 +79,7 @@ function ResumeForm({step , data , setData}) {
             value={data.summary}
             />
 
-            <p className='text-[10px] text-black/40'>
+            <p className='text-xs text-[var(--fai-muted)]'>
             Leave empty to skip this section.
             </p>
 
@@ -97,7 +99,7 @@ function ResumeForm({step , data , setData}) {
             value={data.skills}
             />
 
-            <p className='text-[10px] text-black/40'>
+            <p className='text-xs text-[var(--fai-muted)]'>
             Separate each skill with a comma.
             </p>
 
@@ -128,7 +130,7 @@ function ResumeForm({step , data , setData}) {
         <div className='flex flex-col gap-3'>
 
            {data.experience.length === 0 && (
-           <p className='text-xs text-black/40 text-center py-3'>
+           <p className='text-xs text-[var(--fai-muted)] text-center py-3'>
             No experience added yet. Click below to add.
            </p>)}
 
@@ -145,7 +147,7 @@ function ResumeForm({step , data , setData}) {
             </EntryCard>
            ))}
 
-           <button onClick={addExp} className='flex items-center justify-center gap-1.5 w-full py-2.5 border border-dashed border-black/20 rounded-xl text-xs text-black/45 hover:border-black/40 hover:text-[#0A0A0A] transition-all'>
+           <button onClick={addExp} className='flex items-center justify-center gap-1.5 w-full py-2.5 border border-dashed border-[var(--fai-line)] rounded-xl text-xs text-[var(--fai-muted)] hover:border-black/40 hover:text-[var(--fai-ink)] transition-all'>
            <FiPlus size={13} />Add Experience
            </button>
 
@@ -179,7 +181,7 @@ function ResumeForm({step , data , setData}) {
         <div className='flex flex-col gap-3'>
 
            {data.projects.length === 0 && (
-           <p className='text-xs text-black/40 text-center py-3'>
+           <p className='text-xs text-[var(--fai-muted)] text-center py-3'>
             No project added yet. Click below to add.
            </p>)}
 
@@ -196,7 +198,7 @@ function ResumeForm({step , data , setData}) {
             </EntryCard>
            ))}
 
-           <button onClick={addPro} className='flex items-center justify-center gap-1.5 w-full py-2.5 border border-dashed border-black/20 rounded-xl text-xs text-black/45 hover:border-black/40 hover:text-[#0A0A0A] transition-all'>
+           <button onClick={addPro} className='flex items-center justify-center gap-1.5 w-full py-2.5 border border-dashed border-[var(--fai-line)] rounded-xl text-xs text-[var(--fai-muted)] hover:border-black/40 hover:text-[var(--fai-ink)] transition-all'>
            <FiPlus size={13} />Add Project
            </button>
 
@@ -229,7 +231,7 @@ function ResumeForm({step , data , setData}) {
         <div className='flex flex-col gap-3'>
 
            {data.education.length === 0 && (
-           <p className='text-xs text-black/40 text-center py-3'>
+           <p className='text-xs text-[var(--fai-muted)] text-center py-3'>
             No Education added yet. Click below to add.
            </p>)}
 
@@ -249,7 +251,7 @@ function ResumeForm({step , data , setData}) {
             </EntryCard>
            ))}
 
-           <button onClick={addEdu} className='flex items-center justify-center gap-1.5 w-full py-2.5 border border-dashed border-black/20 rounded-xl text-xs text-black/45 hover:border-black/40 hover:text-[#0A0A0A] transition-all'>
+           <button onClick={addEdu} className='flex items-center justify-center gap-1.5 w-full py-2.5 border border-dashed border-[var(--fai-line)] rounded-xl text-xs text-[var(--fai-muted)] hover:border-black/40 hover:text-[var(--fai-ink)] transition-all'>
            <FiPlus size={13} />Add Education
            </button>
 

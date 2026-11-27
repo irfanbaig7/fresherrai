@@ -1,27 +1,142 @@
 @import "tailwindcss";
 
-*{
-    scroll-behavior: smooth;
-}
-body{
-    background-color: #fbfafc;
-  color: white;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-}
-
-::-webkit-scrollbar{
-    width: 6px;
-}
-::-webkit-scrollbar-track{
-    background-color: #0a0010;
-}
-::-webkit-scrollbar-thumb{
-    background-color: white;
-    border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover{
-    background-color: #ccc;
-
+@theme {
+    --font-sans: "Manrope Variable", "Segoe UI", system-ui, sans-serif;
+    --text-xs: .875rem;
+    --text-xs--line-height: 1.45;
+    --text-sm: 1rem;
+    --text-sm--line-height: 1.5;
+    --text-base: 1.0625rem;
+    --text-base--line-height: 1.6;
 }
 
+:root {
+    color-scheme: light;
+    --fai-canvas: #f2f6f3;
+    --fai-surface: #fff;
+    --fai-ink: #152420;
+    --fai-muted: #4d6158;
+    --fai-line: #d7e2dc;
+    --fai-accent: #086b57;
+    --fai-accent-soft: #def2e6;
+    --fai-action: #086b57;
+    --fai-action-hover: #075343;
+    --fai-on-action: #fff;
+    --fai-night: #102923;
+    --fai-field: #f2f7f4;
+    --fai-field-border: #b9ccc2;
+    --fai-danger: #9f2732;
+    --fai-danger-bg: #fff0f1;
+    --fai-radius: 1.25rem;
+}
 
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --fai-canvas: #101917;
+    --fai-surface: #182522;
+    --fai-ink: #f0f8f3;
+    --fai-muted: #afc7bc;
+    --fai-line: #334943;
+    --fai-accent: #86e7bd;
+    --fai-accent-soft: #243e34;
+    --fai-action: #86e7bd;
+    --fai-action-hover: #b2f3d7;
+    --fai-on-action: #13281f;
+    --fai-night: #102923;
+    --fai-field: #14201d;
+    --fai-field-border: #496258;
+    --fai-danger: #ffc4c9;
+    --fai-danger-bg: #42262b;
+}
+
+body {
+    min-width: 0;
+    background-color: var(--fai-canvas);
+    color: white;
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+}
+
+:where(button, a, input, select, textarea):focus-visible {
+    outline: 2px solid var(--fai-accent);
+    outline-offset: 3px;
+}
+
+.fai-tool {
+    color: var(--fai-ink);
+    background: var(--fai-canvas);
+}
+
+.fai-tool > :where(nav) { color: var(--fai-ink); }
+.fai-tool :where(nav button, nav a) { min-height: 2.5rem; }
+.fai-tool :where(h1, h2) { letter-spacing: -.035em; }
+.fai-tool :where(input, select, textarea) { font-size: max(1.0625rem, 1em); }
+
+.fai-tool-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    border-bottom: 1px solid var(--fai-line);
+    background: var(--fai-surface);
+}
+.fai-tool-header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .6rem;
+    max-width: 76rem;
+    min-height: 4rem;
+    margin-inline: auto;
+    padding: .55rem clamp(.9rem, 3vw, 2rem);
+}
+.fai-tool-header-title { display: flex; align-items: center; gap: .6rem; min-width: 0; font-size: clamp(.95rem, 2vw, 1.24rem); font-weight: 800; }
+.fai-tool-actions { display: flex; flex-shrink: 0; align-items: center; gap: .45rem; }
+.fai-tool-header-title a {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    min-height: 2.75rem;
+    flex: 0 0 auto;
+    border-radius: .7rem;
+    background: var(--fai-accent-soft);
+    color: var(--fai-accent);
+}
+.fai-tool-header-title a:hover { box-shadow: inset 0 0 0 1px var(--fai-accent); }
+
+.fai-login {
+    margin: auto;
+    inset: 0;
+    width: min(28rem, calc(100% - 2rem));
+    max-height: calc(100dvh - 2rem);
+    overflow: auto;
+    border: 1px solid var(--fai-line);
+    border-radius: 1.5rem;
+    background: var(--fai-surface);
+    color: var(--fai-ink);
+    box-shadow: 0 22px 65px #18123245;
+}
+
+.fai-login::backdrop { background: #15132b85; }
+html:has(.fai-login[open]) { overflow: hidden; }
+
+.fai-roadmap-history {
+    position: fixed;
+    inset: 0 0 0 auto;
+    margin: 0;
+    width: min(27rem, 94vw);
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    overflow: auto;
+    background: var(--fai-surface);
+    color: var(--fai-ink);
+    box-shadow: -16px 0 45px #221c492e;
+}
+
+.fai-roadmap-history::backdrop { background: #15132b85; }
+html:has(.fai-roadmap-history[open]) { overflow: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; }
+}

@@ -1,4 +1,5 @@
 import redis from "../../../shared/redis/redis.js";
+import { checkCoins, CoinError, saveWithCoins } from "../../../shared/coins.js";
 import graph from "../graph/roadmap.graph.js";
 import Roadmap from "../models/roadmap.model.js";
 
@@ -10,11 +11,12 @@ export const generateRoadmap =async (req,res)=> {
             role,
       targetPackage,
       useResume = false,
-      resume,} = req.body;
+      resume,} = req.body ?? {};
 
       const userId = req.headers["x-user-id"]
 
-      if(!role || !targetPackage){
+      if(typeof role !== "string" || !role.trim() || role.length > 120 ||
+         typeof targetPackage !== "string" || !targetPackage.trim() || targetPackage.length > 40){
         return res.status(400).json({
         success: false,
         message: "Role and Target Package are required.",
@@ -27,6 +29,7 @@ export const generateRoadmap =async (req,res)=> {
       });
       }
 
+      await checkCoins(Roadmap.db, userId, 20);
       const result = await graph.invoke({
         role,
       targetPackage,
@@ -34,28 +37,28 @@ export const generateRoadmap =async (req,res)=> {
       resume,
       })
 
-      const roadmap = await Roadmap.create({
-        userId,
-        ...result.roadmap
-      })
-
-      await redis.set(`roadmap:${roadmap._id}`,JSON.stringify(roadmap),"EX", 60*60)
-
-      await redis.del(`userRoadmaps:${userId}`)
+      if (!result.roadmap?.modules?.length) throw new Error("No roadmap modules generated");
+      const { data: roadmap, interviewCoin } = await saveWithCoins(Roadmap.db, req, 20, async (session) => {
+        const { title, targetPackage, duration, level, modules } = result.roadmap;
+        const [created] = await Roadmap.create([{ userId, title, targetPackage, duration, level, modules }], { session });
+        return created;
+      });
+      await redis.del(`userRoadmaps:${userId}`).catch(() => console.warn("Could not refresh roadmap history"));
 
       return res.status(201).json({
       success: true,
       message: "Roadmap generated successfully.",
       data: roadmap,
+      interviewCoin,
     });
 
 
     } catch (error) {
-        console.log(error);
-
-    return res.status(500).json({
+        if (error instanceof CoinError) return res.status(error.status).json({ message: error.message });
+        console.error("Roadmap generation failed:", error.name, error.status ?? "");
+    return res.status(503).json({
       success: false,
-      message: error.message,
+      message: "Roadmap could not be generated. No coins were used. Try again.",
     });
     }
 }
@@ -97,7 +100,7 @@ export const getRoadmapbyId = async (req,res) => {
         const userId = req.headers["x-user-id"];
 
         const cache = await redis.get(`roadmap:${id}`)
-        if(cache){
+        if(cache && JSON.parse(cache).userId === userId){
             return res.json({
                 success: true,
                 fromCache: true,

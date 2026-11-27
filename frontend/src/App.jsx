@@ -1,62 +1,74 @@
-import React from 'react'
-import { Routes , Route, Navigate } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { Link, Routes, Route, Navigate } from 'react-router-dom'
 import Home from './pages/Home'
-import Dashboard from './pages/Dashboard'
-import { use } from 'react'
-import { useState } from 'react'
-import { useEffect } from 'react'
 import { getCurrentUser } from './apis/user.api'
-import Scorer from './pages/Scorer'
 import { getResume } from './apis/resume.api'
 import { useDispatch } from 'react-redux'
 import { setResume } from './redux/resumeSlice'
-import ResumeBuilder from './pages/ResumeBuilder'
-import InterviewStart from './pages/InterviewStart'
-import InterviewPage from './pages/InterviewPage'
-import InterviewReport from './pages/InterviewReport'
-import Roadmap from './pages/Roadmap'
-import Billing from './pages/Billing'
+
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Scorer = lazy(() => import('./pages/Scorer'))
+const ResumeBuilder = lazy(() => import('./pages/ResumeBuilder'))
+const InterviewStart = lazy(() => import('./pages/InterviewStart'))
+const InterviewPage = lazy(() => import('./pages/InterviewPage'))
+const InterviewReport = lazy(() => import('./pages/InterviewReport'))
+const Roadmap = lazy(() => import('./pages/Roadmap'))
+const Billing = lazy(() => import('./pages/Billing'))
+const Settings = lazy(() => import('./pages/Settings'))
+const CareerCoach = lazy(() => import('./pages/CareerCoach'))
+
+function Loading() {
+  return <main className="grid min-h-dvh place-items-center bg-[var(--fai-canvas)] text-[var(--fai-ink)]">
+    <p role="status">Loading FresherAI…</p>
+  </main>
+}
 
 function App() {
   const [user,setUser]= useState(null)
   const [loading , setLoading] = useState(true)
+  const [sessionFailed, setSessionFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const dispatch = useDispatch()
+  const userId = user?.userId ?? user?._id
 
 
-  useEffect(()=>{
+  useEffect(() => {
+    let active = true
+    getCurrentUser().then((data) => {
+      if (active) setUser(data?.user ?? null)
+    }).catch(() => {
+      if (active) setSessionFailed(true)
+    }).finally(() => {
+      if (active) setLoading(false)
+    })
+    return () => { active = false }
+  }, [attempt])
 
-    const getUser = async () => {
-      const data = await getCurrentUser()
-      setUser(data?.user)
-      setLoading(false)
-    }
+  useEffect(() => {
+    dispatch(setResume(null))
+    if (!userId) return
 
-    getUser()
+    let active = true
+    getResume().then((result) => {
+      if (active) dispatch(setResume(result?.data ?? null))
+    })
 
-  },[])
-
-  useEffect(()=>{
-
-    const getResumeData = async()=>{
-      const result = await getResume()
-      dispatch(setResume(result?.data))
-    }
-
-    getResumeData()
-
-  },[])
+    return () => { active = false }
+  }, [dispatch, userId])
 
 
-  if(loading){
-    return(
-      <div className="fixed top-0 left-0 w-full z-[9999]">
-        <div className="h-1 bg-black animate-pulse w-full" />
-      </div>
-    )
-  }
+  if (loading) return <Loading />
+  if (sessionFailed) return <main className="grid min-h-dvh place-items-center bg-[var(--fai-canvas)] p-4 text-[var(--fai-ink)]">
+    <div role="alert" className="w-full max-w-md rounded-2xl border border-[var(--fai-line)] bg-[var(--fai-surface)] p-6">
+      <h1 className="text-lg font-semibold">FresherAI could not reach the server.</h1>
+      <button type="button" className="mt-3 font-semibold text-[var(--fai-accent)]" onClick={() => {
+        setSessionFailed(false); setLoading(true); setAttempt(value => value + 1)
+      }}>Try again</button>
+    </div>
+  </main>
 
   return (
-   <>
+   <Suspense fallback={<Loading />}>
 
    <Routes>
     <Route path='/' element={
@@ -68,11 +80,11 @@ function App() {
       : <Navigate to="/" replace/> }/>
 
       <Route path='/scorer' element={
-      user ? <Scorer user={user} setUser={setUser}/> 
+      user ? <Scorer setUser={setUser}/>
       : <Navigate to="/" replace/> }/>
 
       <Route path='/resume' element={
-      user ? <ResumeBuilder user={user} setUser={setUser}/> 
+      user ? <ResumeBuilder setUser={setUser}/>
       : <Navigate to="/" replace/> }/>
 
       <Route path='/interview' element={
@@ -95,9 +107,21 @@ function App() {
       user ? <Billing user={user} setUser={setUser}/> 
       : <Navigate to="/" replace/> }/>
 
+      <Route path="/settings" element={user ? <Settings /> : <Navigate to="/" replace />} />
+
+      <Route path="/job-match" element={
+        user ? <CareerCoach key="job-match" mode="job-match" user={user} setUser={setUser} /> : <Navigate to="/" replace />
+      } />
+      <Route path="/star-coach" element={
+        user ? <CareerCoach key="star-coach" mode="star-coach" user={user} setUser={setUser} /> : <Navigate to="/" replace />
+      } />
+
+      <Route path="*" element={<main className="grid min-h-dvh place-items-center bg-[var(--fai-canvas)] p-4 text-[var(--fai-ink)]">
+        <div className="text-center"><h1 className="text-lg font-semibold">Page not found</h1><Link to="/" className="mt-3 inline-block underline">Go to FresherAI</Link></div>
+      </main>} />
 
    </Routes>
-   </>
+   </Suspense>
   )
 }
 

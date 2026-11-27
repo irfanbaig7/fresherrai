@@ -1,284 +1,183 @@
-import React from 'react'
-import { motion } from "motion/react"
-import { FiArrowLeft, FiArrowRight, FiBriefcase, FiCheck, FiCheckCircle, FiFileText, FiUploadCloud } from 'react-icons/fi'
-import { useNavigate } from 'react-router-dom'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { useCoins } from '../../apis/user.api'
-import api from '../../utils/axios'
-import { setResume } from '../../redux/resumeSlice'
+import { Link, useNavigate } from 'react-router-dom'
+import { FiArrowLeft, FiArrowRight, FiCheckCircle, FiClock, FiCode, FiFileText, FiMessageSquare, FiUploadCloud } from 'react-icons/fi'
 import { startInterview } from '../../apis/interview.api'
+import { setResume } from '../../redux/resumeSlice'
+import api from '../../utils/axios'
+
+const interviewTypes = [
+    { id: 'technical', name: 'Technical', detail: 'Role-specific knowledge and problem solving', icon: FiCode },
+    { id: 'hr', name: 'Behavioral', detail: 'Communication, teamwork and past experience', icon: FiMessageSquare },
+]
+
 function Step1setup({ user, setUser }) {
     const navigate = useNavigate()
     const dispatch = useDispatch()
     const { resume } = useSelector((state) => state.resume)
-    const [role, setRole] = useState("");
-    const [type, setType] = useState("technical");
-    const [useResume, setUseResume] = useState(!!resume)
+    const fileInput = useRef(null)
+    const [role, setRole] = useState('')
+    const [type, setType] = useState('technical')
+    const [useResume, setUseResume] = useState(Boolean(resume))
     const [file, setFile] = useState(null)
     const [uploading, setUploading] = useState(false)
     const [starting, setStarting] = useState(false)
+    const [uploadError, setUploadError] = useState('')
+    const [startError, setStartError] = useState('')
+    const busy = uploading || starting
+
+    const chooseFile = (event) => {
+        const selected = event.target.files[0]
+        if (!selected) return
+        setUploadError('')
+        if (!selected.name.toLowerCase().endsWith('.pdf') || selected.size > 20 * 1024 * 1024) {
+            setFile(null)
+            event.target.value = ''
+            setUploadError('Choose a PDF no larger than 20 MB.')
+            return
+        }
+        setFile(selected)
+    }
 
     const uploadResume = async () => {
-        if (!file) {
-            alert("Please select a PDF")
-        }
+        if (!file || busy) return
+        setUploading(true)
+        setUploadError('')
         try {
-            setUploading(true)
-            try {
-                
-            const coinResponse = await useCoins({ coins: 10, action: "resume-scorer" })
-
-            setUser((prev) => ({
-                ...prev, interviewCoin: coinResponse?.interviewCoin,
-            }))
-            } catch (error) {
-                setUploading(false)
-                alert("Failed to use coins.")
-                return;
-            }
-
-
             const formData = new FormData()
-            formData.append("resume", file)
-
-            const response = await api.post("/api/resume/upload", formData)
-
-            dispatch(setResume(response?.data?.data))
-            setUploading(false)
+            formData.append('resume', file)
+            const { data } = await api.post('/api/resume/upload', formData)
+            dispatch(setResume(data.data))
+            setUser((previous) => ({ ...previous, interviewCoin: data.interviewCoin }))
             setFile(null)
+            if (fileInput.current) fileInput.current.value = ''
         } catch (error) {
-            console.log(error)
-            alert("Upload failed")
+            setUploadError(error.response?.data?.message ?? 'Upload could not finish. Try again.')
+        } finally {
             setUploading(false)
         }
     }
 
-    const start = async () => {
+    const start = async (event) => {
+        event.preventDefault()
+        if (busy || !role.trim() || (useResume && (!resume || file))) return
         setStarting(true)
-        const response = await startInterview({ role, type, useResume, resume })
-
-        if(response){
-            try {
-                
-            const coinResponse = await useCoins({ coins: 50, action: "start-interview" })
-
-            setUser((prev) => ({
-                ...prev, interviewCoin: coinResponse?.interviewCoin,
-            }))
-            } catch (error) {
-                setStarting(false)
-                alert("Failed to use coins.")
-                return;
-            }
-
-
+        setStartError('')
+        try {
+            const result = await startInterview({ role: role.trim(), type, useResume, resume: useResume ? resume : undefined })
+            setUser((previous) => ({ ...previous, interviewCoin: result.interviewCoin }))
+            navigate(`/interview/${result.interviewId}`)
+        } catch (error) {
+            setStartError(error.response?.data?.message ?? 'The interview could not start. Try again.')
+        } finally {
+            setStarting(false)
         }
-
-        setStarting(false)
-        navigate(`/interview/${response.interviewId}`)
-
     }
 
     return (
-        <div className='min-h-screen bg-white flex items-center justify-center p-3 sm:p-5'>
-            <motion.div
-                initial={{ opacity: 0, y: 25 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45 }}
-                className='w-full max-w-4xl bg-[#0E1016] border border-white/10 rounded-2xl sm:rounded-[24px] overflow-hidden grid lg:grid-cols-[40%_60%] shadow-[0_0_60px_rgba(255,255,255,.03)]'>
-
-                {/* left */}
-
-                <div className='p-5 sm:p-7 border-b lg:border-b-0 lg:border-r border-white/5 flex flex-col justify-start gap-4'>
-
-                    <div>
-                        <div onClick={() => navigate("/dashboard")} className='inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 cursor-pointer'>
-                            <FiArrowLeft size={12} />
-                            <span className='text-xs text-zinc-300'>Back</span>
-                        </div>
-                        <h2 className='mt-4 text-xl sm:text-2xl font-bold text-white leading-snug'>
-                            WelCome back,<br />
-                            {user?.name}
-                        </h2>
-
-                        <p className='mt-2 text-xs sm:text-sm leading-6 text-zinc-400'>
-                            Practice realistic AI interviews, receive instant feedback,
-                            and improve before your next job interview.
-                        </p>
-                    </div>
-
-                    <div className='space-y-2 sm:space-y-3'>
-                        {[
-                            "Personalized AI Questions",
-                            "Resume Based Interview",
-                            "Detailed Performance Report",
-                            "Real Interview Experience",
-                        ].map((item, index) => (
-                            <motion.div key={index} whileHover={{ x: 4 }} className='flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.03] p-3'>
-                                <div className='w-7 h-7 shrink-0 rounded-lg bg-white flex items-center justify-center'><FiCheck className='text-black' size={13} /></div>
-                                <span className='text-xs sm:text-sm text-zinc-300'>{item}</span>
-
-                            </motion.div>
-                        ))
-
-                        }
-                    </div>
-
+        <main className="min-h-dvh bg-[var(--fai-canvas)] px-4 py-5 text-[var(--fai-ink)] sm:px-8 sm:py-8">
+            <div className="mx-auto max-w-6xl">
+                <div className="flex items-center justify-between gap-2">
+                    <Link to="/dashboard" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 text-sm font-bold text-[var(--fai-muted)] hover:bg-[var(--fai-accent-soft)]">
+                        <FiArrowLeft aria-hidden /> Dashboard
+                    </Link>
                 </div>
-
-                {/* right */}
-                <div className='p-5 sm:p-7 flex flex-col'>
-                    <div>
-                        <h2 className='text-lg sm:text-xl font-semibold text-white'>
-                            Start Interview
-                        </h2>
-                        <p className='mt-1 text-xs text-zinc-500'>
-                            Configure your interview preferences.
-                        </p>
-                    </div>
-
-                    <div className='mt-5 flex-1 space-y-4 overflow-y-auto'>
-
-                        {/* role */}
-                        <div>
-                            <label className='text-xs font-medium text-zinc-400'>Target Role</label>
-                            <div className='mt-1.5 relative'>
-                                <FiBriefcase className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" size={14} />
-                                <input type="text"
-                                    onChange={(e) => setRole(e.target.value)}
-                                    value={role}
-                                    placeholder='Backend Developer'
-                                    className='w-full h-11 rounded-xl bg-[#17181E] border border-white/10 pl-10 pr-4 text-sm text-white outline-none focus:border-white/30 transition' />
+                <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-6">
+                    <aside className="rounded-3xl bg-[radial-gradient(ellipse_at_top_right,#1b6652,#102923_74%)] p-6 text-white sm:p-9">
+                        <span className="inline-flex rounded-full bg-[#ded6ff]/15 px-3 py-1.5 text-xs font-semibold text-[#eee8ff]">
+                            <FiClock className="mr-1.5 mt-0.5" aria-hidden /> 6 timed questions
+                        </span>
+                        <h1 className="mt-5 max-w-[16ch] text-[clamp(2rem,3.7vw,3.125rem)] font-extrabold leading-tight tracking-tight">Practice your next interview</h1>
+                        <p className="mt-4 text-sm leading-6 text-[#ded9f3]">Pick a role and interview type. You’ll get feedback on each answer and a report at the end.</p>
+                        <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-5">
+                            <div>
+                                <div className="text-xs text-[#ded9f3]">Available balance</div>
+                                <div className="mt-1 text-2xl font-semibold tabular-nums">{user?.interviewCoin ?? '—'} <span className="text-sm font-normal">coins</span></div>
                             </div>
+                            <Link to="/billing" className="rounded-lg border border-white/20 px-3 py-2 text-sm hover:bg-white/10">Get coins</Link>
                         </div>
-
-                        {/* type */}
-
-                        <div>
-                            <label className='text-xs font-medium text-zinc-400'>Interview Type</label>
-                            <div className='mt-1.5 flex rounded-xl bg-[#17181E] p-1 border border-white/10'>
-                                {
-                                    ["technical", "hr"].map((item) => (
-                                        <button key={item}
-                                            onClick={() => setType(item)}
-                                            className={`flex-1 h-9 rounded-lg text-xs sm:text-sm font-medium capitalize transition-all ${type === item ? "bg-white text-black" : "text-zinc-400 hover:text-white"
-                                                }`} >
-                                            {item}
-                                        </button>
-                                    ))
-                                }
-
-                            </div>
-                        </div>
-
-                        {/* resume toggle */}
-
-                        <div className='rounded-xl border border-white/10 bg-[#17181E] p-4'>
-                            <div className='flex items-center justify-between '>
-                                <div>
-                                    <h2 className='text-sm font-medium text-white'>Use Resume</h2>
-                                    <p className='mt-0.5 text-xs text-zinc-500'>
-                                        AI will personalize questions using your resume.
-                                    </p>
-                                </div>
-                                <button onClick={() => setUseResume(!useResume)} className={`relative shrink-0 w-12 h-7 rounded-full transition ${useResume ? "bg-white" : "bg-zinc-700"}`}>
-                                    <div className={`absolute top-0.5 w-6 h-6 rounded-full bg-black transition-all ${useResume ? "left-5.5" : "left-0.5"}`} />
+                    </aside>
+                    <form onSubmit={start} className="min-w-0 rounded-3xl border border-[var(--fai-line)] bg-[var(--fai-surface)] p-5 shadow-sm sm:p-8">
+                        <h2 className="text-2xl font-extrabold tracking-tight">Interview setup</h2>
+                        <div className="mt-5">
+                            <label htmlFor="interview-role" className="block text-sm font-semibold">Target role</label>
+                            <input id="interview-role" value={role} onChange={(event) => setRole(event.target.value)}
+                                maxLength={120} required placeholder="e.g. Full Stack Developer"
+                                className="mt-2 w-full rounded-xl border border-[var(--fai-field-border)] bg-[var(--fai-field)] px-3 py-3 text-base outline-none focus:border-[var(--fai-accent)] focus:ring-2 focus:ring-[var(--fai-accent)]/20" />
+                            {resume?.suggestedRole && role !== resume.suggestedRole && (
+                                <button type="button" onClick={() => setRole(resume.suggestedRole)} className="mt-2 text-left text-sm font-medium text-[var(--fai-accent)] underline underline-offset-2">
+                                    Use suggested role: {resume.suggestedRole}
                                 </button>
-
-
-                            </div>
-
+                            )}
                         </div>
-
-
-                        {resume && useResume && (
-                            <motion.div
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-
-                                className='rounded-xl border border-green-500/20 bg-green-500/5 p-4'>
-                                <div className='flex items-center gap-3'>
-
-                                    <div className='w-9 h-9 shrink-0 rounded-lg bg-green-500 flex items-center justify-center'>
-                                        <FiFileText size={15} className='text-white' />
-                                    </div>
-                                    <div className='flex-1 min-w-0'>
-                                        <h4 className='text-sm font-semibold text-white'>Resume Ready <span className='text-gray-400'>({resume?.suggestedRole})</span></h4>
-                                        <p className='text-xs text-zinc-400'>
-                                            Resume detected successfully.
-                                        </p>
-                                    </div>
-                                    <FiCheckCircle size={18} className='text-green-400 shrink-0' />
-
-                                </div>
-
-                            </motion.div>
-                        )}
-
-                        {
-                            useResume && (
-                                <motion.div
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                    className='rounded-xl border-2 border-dashed border-white/10 bg-[#17181E] p-4'>
-
-                                    <label className='cursor-pointer flex flex-col items-center'>
-                                        <div className='w-11 h-11 rounded-xl bg-white flex items-center justify-center'><FiUploadCloud size={20} className='text-black' /></div>
-                                        <h3 className='mt-3 text-sm font-semibold text-white'>Upload Resume</h3>
-                                        <p className='mt-1 text-xs text-zinc-500 text-center'>
-                                            {resume
-                                                ? "Resume detected. Upload a new resume anytime to update your interview questions."
-                                                : "Upload your resume to generate personalized interview questions."
-                                            }
-                                        </p>
-                                        <input type="file" className='hidden' accept='.pdf'
-                                            onChange={(e) => { if (e.target.files[0]) setFile(e.target.files[0]) }} />
-
+                        <fieldset className="mt-5">
+                            <legend className="text-sm font-semibold">Interview type</legend>
+                            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                                {interviewTypes.map(({ id, name, detail, icon: Icon }) => (
+                                    <label key={id} className="flex cursor-pointer gap-2 rounded-xl border border-[var(--fai-line)] p-3 has-checked:border-[var(--fai-accent)] has-checked:bg-[var(--fai-accent-soft)]">
+                                        <input type="radio" name="interview-type" value={id} checked={type === id}
+                                            onChange={() => setType(id)} className="mt-1 accent-[var(--fai-accent)]" />
+                                        <span className="min-w-0">
+                                            <span className="flex items-center gap-1.5 text-sm font-semibold"><Icon aria-hidden /> {name}</span>
+                                            <span className="mt-1 block text-xs leading-5 text-[var(--fai-muted)]">{detail}</span>
+                                        </span>
                                     </label>
-
+                                ))}
+                            </div>
+                        </fieldset>
+                        <div className="mt-5 rounded-xl border border-[var(--fai-line)] p-3">
+                            <div className="flex items-start justify-between gap-3">
+                                <div>
+                                    <p className="text-sm font-semibold">Use resume</p>
+                                    <p className="mt-1 text-xs leading-5 text-[var(--fai-muted)]">Personalize the questions with your experience.</p>
+                                </div>
+                                <button type="button" role="switch" aria-label="Use Resume" aria-checked={useResume} disabled={busy}
+                                    onClick={() => setUseResume(!useResume)}
+                                    className={`flex h-7 w-12 shrink-0 items-center rounded-full p-1 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60 ${useResume ? 'justify-end bg-[var(--fai-accent)]' : 'bg-[#696b84]'}`}>
+                                    <span className="h-5 w-5 rounded-full bg-white" />
+                                </button>
+                            </div>
+                            {useResume && (
+                                <div className="mt-3 space-y-3 border-t border-[var(--fai-line)] pt-3">
+                                    {resume && !file && <p role="status" className="flex items-center gap-2 text-sm font-medium text-[var(--fai-accent)]"><FiCheckCircle aria-hidden /> Resume Ready</p>}
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <input id="interview-pdf" ref={fileInput} type="file" accept=".pdf,application/pdf" className="sr-only"
+                                            disabled={busy} onChange={chooseFile} />
+                                        <label htmlFor="interview-pdf" className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--fai-field-border)] px-3 py-2 text-sm font-medium focus-within:ring-2 hover:bg-[var(--fai-canvas)]">
+                                            <FiUploadCloud aria-hidden /> {resume ? 'Replace PDF' : 'Choose PDF'}
+                                        </label>
+                                        <span className="text-xs text-[var(--fai-muted)]">PDF up to 20 MB</span>
+                                    </div>
                                     {file && (
-                                        <div className='mt-4'>
-                                            <div className='rounded-lg bg-black/20 border border-white/10 p-2.5'>
-                                                <p className='text-xs text-zinc-300 truncate'>{file.name}</p>
-                                            </div>
-
-                                            <button
-                                                onClick={uploadResume}
-                                                disabled={uploading}
-                                                className='mt-3 w-full h-10 rounded-xl bg-white text-black text-sm font-semibold hover:opacity-90 transition disabled:opacity-60'>
-                                                {uploading ? "Uploading..." : "Upload"}
+                                        <div className="min-w-0 rounded-xl border border-[var(--fai-field-border)] bg-[var(--fai-field)] p-3 sm:p-4">
+                                            <p className="flex min-w-0 items-start gap-2 text-sm font-bold">
+                                                <FiFileText className="mt-1 shrink-0 text-[var(--fai-accent)]" aria-hidden />
+                                                <span className="min-w-0 break-all">{file.name}</span>
+                                            </p>
+                                            <p id="interview-upload-hint" className="mt-1 text-xs text-[var(--fai-muted)]">Upload this PDF before starting the interview.</p>
+                                            <button type="button" onClick={uploadResume} disabled={busy} aria-describedby="interview-upload-hint"
+                                                className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--fai-action)] px-4 py-2 text-base font-extrabold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)] disabled:cursor-not-allowed disabled:opacity-60">
+                                                <FiUploadCloud className="shrink-0" aria-hidden /> {uploading ? 'Analyzing resume…' : 'Upload resume'}
                                             </button>
-
-
-
+                                            <p className="mt-2 text-center text-xs text-[var(--fai-muted)]">10 coins on success</p>
                                         </div>
                                     )}
-
-                                </motion.div>
-                            )
-                        }
-                    </div>
-
-                    <motion.button
-                    onClick={start}
-                        whileHover={{ scale: 1.01 }}
-                        whileTap={{ scale: 0.98 }}
-                        disabled={!role || starting || (useResume && !resume)}
-                        className='mt-5 h-12 rounded-xl bg-white text-black text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-40 transition'>
-                        {starting ? "Starting Interview..." : (
-                            <>Start Interview <FiArrowRight size={15} /></>
-                        )}
-
-                    </motion.button>
-
+                                    {uploadError && <p role="alert" className="text-sm text-[var(--fai-danger)]">{uploadError}</p>}
+                                </div>
+                            )}
+                        </div>
+                        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--fai-line)] pt-5">
+                            <span className="text-sm text-[var(--fai-muted)]">50 coins on success</span>
+                            <button type="submit" disabled={busy || !role.trim() || (useResume && (!resume || Boolean(file)))}
+                                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--fai-action)] px-5 py-3 text-sm font-semibold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">
+                                {starting ? 'Preparing questions…' : 'Start Interview'} <FiArrowRight aria-hidden />
+                            </button>
+                            {startError && <p role="alert" className="w-full text-sm text-[var(--fai-danger)]">{startError}</p>}
+                        </div>
+                    </form>
                 </div>
-
-
-            </motion.div>
-
-
-        </div>
+            </div>
+        </main>
     )
 }
 

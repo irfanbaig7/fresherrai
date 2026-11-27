@@ -1,9 +1,9 @@
 import express from "express"
-import dotenv from "dotenv"
+import "dotenv/config"
+import { requireSession } from "../../shared/requireSession.js"
 import { connectDB } from "./config/db.js"
 import resumeRouter from "./routes/resume.route.js"
 
-dotenv.config()
 
 const app = express()
 
@@ -16,7 +16,14 @@ app.get("/" , (req,res)=>{
     res.send("Hello from Resume-service")
 })
 
-app.use("/",resumeRouter)
+app.use("/", requireSession, resumeRouter)
+
+app.use((error, _req, res, next) => {
+    if (res.headersSent) return next(error);
+    if (error.code === "LIMIT_FILE_SIZE") return res.status(413).json({ message: "The PDF must be 20 MB or smaller." });
+    if (error.status === 415) return res.status(415).json({ message: error.message });
+    return res.status(400).json({ message: "The resume upload was incomplete. Please try again." });
+});
 
 
 

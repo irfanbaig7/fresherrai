@@ -1,9 +1,7 @@
 import express from "express"
-import dotenv from "dotenv"
+import "dotenv/config"
 import { connectDB } from "./configs/db.js"
 import billingRouter from "./routes/billing.route.js"
-
-dotenv.config()
 
 const app = express()
 app.use(express.json())

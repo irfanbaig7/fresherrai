@@ -10,6 +10,7 @@ const searchVideo = async (topic) => {
   try {
     let query = `Virtual Code ${topic}`
     let { data } = await axios.get(BASE_URL, {
+      timeout: 8000,
       params: {
         key: process.env.YOUTUBE_API_KEY,
         part: "snippet",
@@ -39,6 +40,7 @@ const searchVideo = async (topic) => {
      query = `${topic} tutorial`;
 
      ({ data } = await axios.get(BASE_URL, {
+      timeout: 8000,
       params: {
         key: process.env.YOUTUBE_API_KEY,
         part: "snippet",
@@ -63,7 +65,7 @@ const searchVideo = async (topic) => {
   } catch (error) {
 
 
-    console.log(error)
+    console.warn("YouTube suggestions unavailable:", error.response?.status ?? error.code ?? "request failed")
     return null;
 
   }

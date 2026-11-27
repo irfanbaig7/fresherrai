@@ -17,7 +17,7 @@ const roadmapAgent = async (state) => {
             }
             : null;
 
-        const response = await llm.invoke([
+        const response = await llm([
             new SystemMessage(roadmapPrompt),
             new HumanMessage(`
 Target Role:

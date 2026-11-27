@@ -19,6 +19,7 @@ const billingSchema = new mongoose.Schema({
     razorpayOrderId: String,
     razorpayPaymentId: String,
     razorpaySignature: String,
+    coinsCreditedAt: Date,
 
     status: {
       type: String,

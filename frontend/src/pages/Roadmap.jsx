@@ -1,353 +1,197 @@
-import React from 'react'
-import { AnimatePresence, motion } from "motion/react"
-import { FiCheck, FiChevronDown, FiClock, FiFileText, FiSend, FiX, FiZap } from 'react-icons/fi'
-import { useNavigate } from 'react-router-dom'
-import { useState } from 'react'
-import { BsRocketTakeoff } from "react-icons/bs";
-import { useCoins } from '../apis/user.api'
-import api from '../utils/axios'
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useSelector } from 'react-redux'
-import { useEffect } from 'react'
+import { FiArrowRight, FiClock, FiFileText, FiMap, FiSend, FiX } from 'react-icons/fi'
+import ToolHeader from '../components/ToolHeader'
 import RoadmapResult from '../components/roadmap/RoadmapResult'
-const PACKAGE_OPTIONS = ["10 LPA", "15 LPA", "20 LPA", "30 LPA", "40 LPA"];
-function Roadmap({ user, setUser }) {
-    const navigate = useNavigate()
-    const [historyOpen, setHistoryOpen] = useState(false);
-    const [roadmap, setRoadmap] = useState(null);
-    const [role, setRole] = useState("");
-    const [targetPackage, setTargetPackage] = useState(PACKAGE_OPTIONS[2]); // default "20 LPA"
-    const [packageOpen, setPackageOpen] = useState(false);
-    const [useResume, setUseResume] = useState(false);
-    const [loading, setLoading] = useState(false);
-    const [historyLoading, setHistoryLoading] = useState(false);
-    const [history, setHistory] = useState([]);
-    const [error, setError] = useState("");
+import api from '../utils/axios'
 
+const packages = ['10 LPA', '15 LPA', '20 LPA', '30 LPA', '40 LPA']
+const suggestedRoles = ['Frontend Developer', 'Backend Engineer', 'ML Engineer']
+
+export default function Roadmap({ user, setUser }) {
     const { resume } = useSelector((state) => state.resume)
-
+    const [role, setRole] = useState('')
+    const [targetPackage, setTargetPackage] = useState(packages[2])
+    const [useResume, setUseResume] = useState(false)
+    const [roadmap, setRoadmap] = useState(null)
+    const [loading, setLoading] = useState(false)
+    const [error, setError] = useState('')
+    const [historyOpen, setHistoryOpen] = useState(false)
+    const [history, setHistory] = useState([])
+    const [historyLoading, setHistoryLoading] = useState(false)
+    const [historyError, setHistoryError] = useState('')
+    const [openingId, setOpeningId] = useState(null)
+    const historyDialog = useRef(null)
+    const roleInput = useRef(null)
+    const result = useRef(null)
 
     useEffect(() => {
+        if (roadmap) result.current?.focus({ preventScroll: true })
+        if (roadmap) result.current?.scrollIntoView({ block: 'start' })
+    }, [roadmap])
 
-        getAllRoadmaps()
-    }, [])
-
-    const getAllRoadmaps = async () => {
-            setHistoryLoading(true)
-            try {
-                const response = await api.get("/api/roadmap/all")
-                console.log(response.data)
-                setHistory(response.data.data)
-                setHistoryLoading(false)
-            } catch (error) {
-                console.log(error)
-                setHistoryLoading(false)
-            }
-        }
-
-
-    const getRoadmapById = async (id) => {
+    async function loadHistory() {
+        setHistoryLoading(true)
+        setHistoryError('')
         try {
-            const response = await api.get(`/api/roadmap/${id}`)
-            console.log(response.data)
-            setRoadmap(response.data.data)
-        } catch (error) {
-            console.log(error)
+            const { data } = await api.get('/api/roadmap/all')
+            setHistory(Array.isArray(data.data) ? data.data : [])
+        } catch {
+            setHistoryError('Saved roadmaps could not be loaded.')
+        } finally {
+            setHistoryLoading(false)
         }
     }
 
+    function showHistory() {
+        historyDialog.current.showModal()
+        setHistoryOpen(true)
+        void loadHistory()
+    }
 
-    const handleGenerate = async () => {
-        if (!role.trim() || loading) return;
-        setLoading(true);
-        setError("");
+    async function viewRoadmap(id) {
+        setOpeningId(id)
+        setHistoryError('')
         try {
-            try {
-                const coinResponse = await useCoins({ coins: 20, action: "roadmap-builder" })
-                setUser((prev) => ({
-                    ...prev, interviewCoin: coinResponse?.interviewCoin,
-                }))
-            } catch (error) {
-                setLoading(false)
-                alert("Failed to use coins.")
-                return;
-            }
+            const { data } = await api.get(`/api/roadmap/${id}`)
+            historyDialog.current.close()
+            setRoadmap(data.data)
+        } catch {
+            setHistoryError('That roadmap could not be opened. Try again.')
+        } finally {
+            setOpeningId(null)
+        }
+    }
 
-            const response = await api.post("/api/roadmap/generate", {
-                role: role.trim(),
-                targetPackage,
-                useResume,
-                resume
+    async function generate(event) {
+        event.preventDefault()
+        if (loading || !role.trim()) return
+        setLoading(true)
+        setError('')
+        try {
+            const useSavedResume = useResume && Boolean(resume)
+            const { data } = await api.post('/api/roadmap/generate', {
+                role: role.trim(), targetPackage, useResume: useSavedResume,
+                resume: useSavedResume ? resume : undefined,
             })
-            setRoadmap(response.data.data)
-getAllRoadmaps()
-            setLoading(false)
-
+            setRoadmap(data.data)
+            setUser((previous) => ({ ...previous, interviewCoin: data.interviewCoin }))
         } catch (error) {
-            console.error("Failed to generate roadmap:", error);
-            setError("Something went wrong while generating your roadmap. Please try again.");
+            setError(error.response?.data?.message ?? 'The roadmap could not be generated. Try again.')
+        } finally {
             setLoading(false)
-
         }
     }
 
+    function editInputs() {
+        roleInput.current.focus({ preventScroll: true })
+        roleInput.current.scrollIntoView({ block: 'center' })
+    }
 
     return (
-        <div className='min-h-screen bg-white text-[#0A0A0A] flex flex-col'>
-            <motion.nav
-                initial={{ y: -60, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ duration: 0.5, ease: "easeOut" }}
-                className='sticky top-0 z-20 border-b border-black/8 bg-white/80 backdrop-blur-xl'>
-                <div className='mx-auto flex h-12 max-w-7xl items-center justify-between px-3 sm:px-5'>
-                    <div onClick={() => navigate("/dashboard")}
-                        className='flex cursor-pointer items-center gap-1.5'>
-                        <span className='text-sm font-extrabold sm:text-base text-[#0A0A0A]'>FresherAI</span>
-                        <span className='hidden rounded bg-black/5 px-1.5 py-0.5 text-[10px] text-black/50 sm:block'>Roadmap Builder</span>
-                    </div>
+        <div className="fai-tool min-h-dvh">
+            <ToolHeader title="Roadmap Builder">
+                <button type="button" onClick={showHistory} aria-haspopup="dialog" aria-expanded={historyOpen}
+                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--fai-line)] px-3 text-sm font-bold text-[var(--fai-accent)] hover:bg-[var(--fai-accent-soft)]">
+                    <FiClock aria-hidden /> History
+                </button>
+            </ToolHeader>
 
-                    <button onClick={() => setHistoryOpen(!historyOpen)} className='flex h-8 items-center justify-center gap-1  rounded-lg border border-black/15 text-black/60 transition px-2 hover:border-[#0A0A0A] hover:text-[#0A0A0A] text-[10px]'>
-                        <FiClock />
-                        <span className="hidden sm:inline">History</span>
-                    </button>
+            <main className="mx-auto max-w-6xl px-4 py-5 sm:px-7 sm:py-9">
+                <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-6">
+                    <section className="rounded-3xl bg-[radial-gradient(ellipse_at_top_right,#22745f,#102923_80%)] p-6 text-white sm:p-8 lg:p-9">
+                        <span className="grid size-12 place-items-center rounded-2xl border border-white/20 bg-white/10 text-xl"><FiMap aria-hidden /></span>
+                        <h1 className="mt-5 max-w-[17ch] text-[clamp(1.85rem,4.4vw,3.35rem)] font-extrabold leading-tight tracking-tight">Build a learning roadmap</h1>
+                        <p className="mt-3 max-w-[38ch] text-sm leading-7 text-[#e1dcfc] sm:text-base">Choose a target role and salary to get a step-by-step plan, with topics, time estimates, and learning resources.</p>
+                    </section>
 
-                </div>
-
-            </motion.nav>
-
-            <main className='flex-1 overflow-y-auto pb-28 sm:pb-32 pt-16 sm:pt-20'>
-                <div className='max-w-3xl mx-auto px-3 sm:px-4 pt-5 sm:pt-6'>
-                    <AnimatePresence mode='wait'>
-                        {!roadmap ? (
-                            <motion.div
-                                initial={{ opacity: 0, scale: 0.97 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                exit={{ opacity: 0, scale: 0.97 }}
-                                transition={{ duration: 0.4 }}
-                                className='flex flex-col items-center justify-center min-h-[60vh] text-center px-2 sm:px-4'>
-                                <div className='text-4xl sm:text-5xl mb-4 sm:mb-5'>
-                                    <BsRocketTakeoff className='text-gray-700' />
-
-                                </div>
-
-                                <h3 className='text-xl sm:text-2xl font-bold text-[#0A0A0A] mb-2'>AI Roadmap Generator</h3>
-
-                                <p className='text-black/45 text-sm max-w-xs sm:max-w-md mb-1'> Generate a personalised roadmap for your dream job.</p>
-
-                                <p className='text-black/35 text-xs sm:text-sm max-w-xs sm:max-w-md'>
-                                    Choose a role and let AI build a complete learning path.
-                                </p>
-
-                                {error && <p className="mt-4 text-xs text-red-500 max-w-xs sm:max-w-md">{error}</p>}
-
-                                <div className='mt-6 sm:mt-8 grid grid-cols-3 gap-2 sm:gap-3 w-full max-w-xs sm:max-w-sm'>
-                                    {
-                                        ["Frontend Dev", "Backend Eng", "ML Engineer"].map((r) => (
-                                            <motion.button
-                                                key={r}
-                                                onClick={() => setRole(r)}
-                                                whileHover={{ y: -2 }}
-                                                whileTap={{ scale: 0.97 }}
-                                                className='relative overflow-hidden text-xs py-2 sm:py-2.5 px-2 sm:px-3 rounded-xl bg-[#000000]/90 backdrop-blur-2xl border border-white/10 text-white/55 hover:text-white hover:border-white/25 shadow-[0_4px_14px_rgba(0,0,0,0.18)] transition-all'>
-                                                <div className='absolute inset-0 bg-gradient-to-br from-white/[0.07] via-transparent to-transparent pointer-events-none' />
-                                                <span className='relative'>{r}</span>
-
-                                            </motion.button>
-                                        ))
-                                    }
-                                </div>
-
-                            </motion.div>
-                        ) : (
-                            <RoadmapResult
-                            roadmap={roadmap}
-                            onClear={()=>setRoadmap(null)}
-                            
-                            />
-
-                        )}
-
-
-                    </AnimatePresence>
-                </div>
-
-            </main>
-
-            <div className='fixed bottom-0 left-0 right-0 z-30 pb-3 sm:pb-4 pt-3 px-3 sm:px-4 bg-gradient-to-t from-white via-white/95 to-transparent'>
-                <div className='max-w-3xl mx-auto'>
-                    <motion.div
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.2 }}
-                        className='relative overflow-visible flex items-center gap-1.5 sm:gap-2 p-1.5 sm:p-2 rounded-xl sm:rounded-2xl bg-[#000000]/90 backdrop-blur-2xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.25)]'>
-
-                        <input
-                            type='text'
-                            placeholder='Backend Developer'
-                            onChange={(e) => setRole(e.target.value)}
-                            value={role}
-                            className='relative flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-white placeholder-white/30 outline-none px-2 py-1.5' />
-
-                        <div className='relative'>
-                            <motion.button
-                                type='button'
-                                whileHover={{ scale: 1.02 }}
-                                whileTap={{ scale: 0.97 }}
-                                onClick={() => setPackageOpen(!packageOpen)}
-                                className='relative flex items-center gap-1 text-xs px-2.5 py-2 rounded-xl border border-white/10 text-white/60 hover:text-white/90 hover:border-white/20 transition-all whitespace-nowrap bg-white/5'>
-                                {targetPackage}
-                                <FiChevronDown size={11} className={`transition-transform ${packageOpen ? "rotate-180" : ""}`} />
-
-
-                            </motion.button>
-
-                            <AnimatePresence>
-                                {packageOpen && (
-                                    <motion.div
-                                        initial={{ opacity: 0, y: 6, scale: 0.97 }}
-                                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                                        exit={{ opacity: 0, y: 6, scale: 0.97 }}
-                                        transition={{ duration: 0.15 }}
-                                        className='absolute bottom-full mb-4 right-0 w-28 rounded-xl overflow-hidden border border-white/10 bg-[#0A0A0A] shadow-[0_8px_24px_rgba(0,0,0,0.35)] z-10 '>
-                                        {
-                                            PACKAGE_OPTIONS.map((pkg) => (
-                                                <button key={pkg}
-                                                    onClick={() => {
-                                                        setTargetPackage(pkg);
-                                                        setPackageOpen(false)
-                                                    }}
-                                                    className={`w-full text-left text-xs px-3 py-2 transition-colors ${pkg === targetPackage
-                                                        ? "bg-white/10 text-white"
-                                                        : "text-white/55 hover:bg-white/5 hover:text-white/90"
-                                                        }`}>
-                                                    {pkg}
-
-                                                </button>
-                                            ))
-                                        }
-
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
+                    <form onSubmit={generate} aria-labelledby="roadmap-setup" className="min-w-0 rounded-3xl border border-[var(--fai-line)] bg-[var(--fai-surface)] p-5 shadow-sm sm:p-7">
+                        <h2 id="roadmap-setup" className="text-xl font-extrabold sm:text-2xl">Plan details</h2>
+                        <div className="mt-5 grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(8rem,.56fr)]">
+                            <div className="min-w-0">
+                                <label htmlFor="roadmap-role" className="block text-sm font-extrabold">Target role</label>
+                                <input id="roadmap-role" ref={roleInput} value={role} maxLength={120} required disabled={loading}
+                                    onChange={(event) => setRole(event.target.value)} placeholder="e.g. Backend Developer"
+                                    className="mt-1.5 min-h-12 w-full rounded-xl border border-[var(--fai-field-border)] bg-[var(--fai-field)] px-3 text-base placeholder:text-[var(--fai-muted)]" />
+                            </div>
+                            <div>
+                                <label htmlFor="roadmap-package" className="block text-sm font-extrabold">Target salary</label>
+                                <select id="roadmap-package" value={targetPackage} disabled={loading}
+                                    onChange={(event) => setTargetPackage(event.target.value)}
+                                    className="mt-1.5 min-h-12 w-full rounded-xl border border-[var(--fai-field-border)] bg-[var(--fai-field)] px-3 text-base">
+                                    {packages.map((value) => <option key={value}>{value}</option>)}
+                                </select>
+                            </div>
+                        </div>
+                        <div className="mt-3 flex flex-wrap gap-2" aria-label="Suggested roles">
+                            {suggestedRoles.map((suggestion) => (
+                                <button key={suggestion} type="button" onClick={() => setRole(suggestion)} aria-pressed={role === suggestion} disabled={loading}
+                                    className={`min-h-11 rounded-full border px-3 text-xs font-extrabold ${role === suggestion ? 'border-[#b6abf0] bg-[var(--fai-accent-soft)] text-[var(--fai-accent)]' : 'border-[var(--fai-line)] text-[var(--fai-muted)] hover:bg-[var(--fai-field)]'}`}>
+                                    {suggestion}
+                                </button>
+                            ))}
                         </div>
 
-                        <motion.button
-                            whileHover={{ scale: 1.03 }}
-                            whileTap={{ scale: 0.97 }}
-                            type='button'
-                            onClick={() => setUseResume(!useResume)}
-                            className={`flex items-center text-xs gap-1 px-2 py-2 rounded-xl ${useResume
-                                ? "bg-emerald-500/10 text-emerald-400"
-                                : "bg-white/5 text-white/60"
-                                }`}>
-                            {useResume ? (
-                                <>
-                                    <FiCheck size={12} />
-                                    Added
-                                </>
-                            ) : (
-                                <>
-                                    <FiFileText size={12} />
-                                    Resume
-                                </>
-                            )}
+                        <div className="mt-5 rounded-xl border border-[var(--fai-line)] bg-[var(--fai-field)] p-3">
+                            <label className="flex min-h-11 items-center gap-3">
+                                <FiFileText className="shrink-0 text-[var(--fai-accent)]" aria-hidden />
+                                <span className="flex-1 text-sm font-extrabold">Personalize with my resume</span>
+                                <input type="checkbox" checked={Boolean(resume) && useResume} disabled={loading || !resume}
+                                    onChange={(event) => setUseResume(event.target.checked)} className="size-5 shrink-0 accent-[var(--fai-accent)]" />
+                            </label>
+                            <p className="text-xs text-[var(--fai-muted)]">
+                                {resume ? 'Use your existing skills and experience to tailor the plan.' : <>No analyzed resume yet. <Link to="/scorer" className="font-bold text-[var(--fai-accent)] underline">Analyze a resume</Link></>}
+                            </p>
+                        </div>
 
-                        </motion.button>
-
-                        <motion.button
-                            whileHover={{ scale: 1.03 }}
-                            whileTap={{ scale: 0.97 }}
-                            disabled={loading || !role.trim()}
-                            onClick={handleGenerate}
-                            className='relative flex items-center gap-1.5 text-xs px-3 sm:px-4 py-2 rounded-xl font-semibold text-[#0A0A0A] bg-white hover:bg-white/90 shadow-[0_2px_10px_rgba(255,255,255,0.12)] transition-all disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap'>
-                            {loading ? (
-                                <>
-                                    <motion.span
-                                        animate={{ rotate: 360 }}
-                                        transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
-                                        className="inline-block"
-                                    >
-                                        <FiZap size={12} />
-                                    </motion.span>
-                                    <span className="hidden sm:inline">Generating…</span>
-                                </>
-                            ) : (
-                                <>
-                                    <FiSend size={12} />
-                                    <span className="hidden sm:inline">Generate</span>
-                                </>
-                            )}
-
-                        </motion.button>
-
-
-                    </motion.div>
-
+                        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--fai-line)] pt-4">
+                            <p className="text-sm text-[var(--fai-muted)]">20 coins on success{Number.isFinite(user?.interviewCoin) && <span className="block text-xs">{user.interviewCoin} available</span>}</p>
+                            <button type="submit" disabled={loading || !role.trim()}
+                                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--fai-action)] px-4 py-2 text-sm font-extrabold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)] disabled:cursor-not-allowed disabled:opacity-55 sm:w-auto">
+                                <FiSend aria-hidden /> {loading ? 'Building roadmap…' : 'Generate roadmap'}
+                            </button>
+                        </div>
+                        {loading && <p role="status" className="mt-3 text-sm text-[var(--fai-muted)]">Preparing topics and gathering resources.</p>}
+                        {error && <p role="alert" className="mt-3 rounded-xl bg-[var(--fai-danger-bg)] p-3 text-sm text-[var(--fai-danger)]">{error}</p>}
+                    </form>
                 </div>
-            </div>
 
-            <AnimatePresence>
-                {
-                    historyOpen && (
-                        <>
-                            <motion.div
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                exit={{ opacity: 0 }}
-                                onClick={() => setHistoryOpen(false)}
-                                className='fixed inset-0 z-40 bg-black/20 backdrop-blur-sm' />
+                {roadmap && <div ref={result} tabIndex={-1} className="mt-6 scroll-mt-20 rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-[var(--fai-accent)] sm:mt-8">
+                    <RoadmapResult roadmap={roadmap} onEdit={editInputs} />
+                </div>}
+            </main>
 
-                            <motion.aside
-                                initial={{ x: 320 }}
-                                animate={{ x: 0 }}
-                                exit={{ x: 320 }}
-                                transition={{ type: "spring", stiffness: 320, damping: 32 }}
-                                className='fixed right-0 top-0 bottom-0 z-50 w-[280px] sm:w-[300px] max-w-[85vw] bg-white border-l border-black/8 flex flex-col overflow-y-auto shadow-[0_0_40px_rgba(0,0,0,0.1)]'>
-                                <div className='flex items-center justify-between px-4 py-3 sm:py-4 border-b border-black/8 sticky top-0 bg-white/90 backdrop-blur-xl'>
-                                    <span className='text-sm font-semibold text-[#0A0A0A]'>Previous Roadmaps</span>
-                                    <button onClick={() => setHistoryOpen(false)} className='text-black/35 hover:text-[#0A0A0A] transition-colors'><FiX size={16} /></button>
-                                </div>
-
-                                <div className='flex flex-col gap-2 p-3'>
-                                    {historyLoading ? (
-                                        <p className="text-xs text-black/35 text-center py-6">Loading…</p>
-                                    )
-                                        : history.length === 0 ?
-                                            (
-                                                <p className="text-xs text-black/35 text-center py-6">No roadmaps yet.</p>
-                                            ) :
-                                            (
-                                                history.map((h, i) => (
-                                                    <button key={i} onClick={()=>{
-                                                        getRoadmapById(h._id);
-                                                        setHistoryOpen(false)
-                                                    }} className='relative overflow-hidden text-left p-4 rounded-xl bg-[#000]/90 border border-white/10'>
-                                                        <h3 className='text-white font-semibold'>{h.title}</h3>
-                                                        <div className='flex justify-between items-center my-1'>
-                                                            <span className='text-violet-400 text-xs'>{h.targetPackage}</span>
-                                                            <p className='text-xs text-white/40'>{h.duration}</p>
-                                                        </div>
-
-                                                        <p className='text-xs text-white/30 mt-1'>
-                                                        {new Date(h.createdAt).toLocaleDateString()}</p>
-
-                                                    </button>
-                                                ))
-                                            )}
-                                </div>
-
-
-                            </motion.aside>
-
-                        </>
-                    )
-                }
-            </AnimatePresence>
-
-
-
-
+            <dialog ref={historyDialog} className="fai-roadmap-history" aria-labelledby="roadmap-history-heading"
+                onClose={() => setHistoryOpen(false)}
+                onClick={(event) => { if (event.target === event.currentTarget) historyDialog.current.close() }}>
+                <div className="min-h-full">
+                    <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[var(--fai-line)] bg-[var(--fai-surface)] p-4 sm:p-5">
+                        <h2 id="roadmap-history-heading" className="text-lg font-extrabold">Saved roadmaps</h2>
+                        <button type="button" aria-label="Close history" onClick={() => historyDialog.current.close()}
+                            className="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--fai-accent-soft)] text-[var(--fai-accent)]">
+                            <FiX aria-hidden />
+                        </button>
+                    </div>
+                    <div className="space-y-3 p-4 sm:p-5">
+                        {historyLoading && <p role="status" className="text-sm text-[var(--fai-muted)]">Loading saved roadmaps…</p>}
+                        {historyError && <div role="alert" className="rounded-xl bg-[var(--fai-danger-bg)] p-3 text-sm text-[var(--fai-danger)]">
+                            {historyError} <button type="button" onClick={loadHistory} className="min-h-11 font-bold underline">Refresh history</button>
+                        </div>}
+                        {!historyLoading && !historyError && history.length === 0 && <p className="rounded-xl bg-[var(--fai-field)] p-4 text-sm text-[var(--fai-muted)]">Your generated roadmaps will appear here.</p>}
+                        {history.map((item) => (
+                            <button key={item._id} type="button" disabled={openingId !== null} onClick={() => viewRoadmap(item._id)}
+                                className="flex w-full items-center justify-between gap-3 rounded-xl border border-[var(--fai-line)] p-3 text-left hover:bg-[var(--fai-accent-soft)]">
+                                <span className="min-w-0">
+                                    <span className="block break-words text-sm font-extrabold">{item.title}</span>
+                                    <span className="block text-xs text-[var(--fai-muted)]">{openingId === item._id ? 'Opening…' : [item.targetPackage, item.duration].filter(Boolean).join(' · ')}</span>
+                                </span>
+                                <FiArrowRight className="shrink-0 text-[var(--fai-accent)]" aria-hidden />
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            </dialog>
         </div>
     )
 }
-
-export default Roadmap

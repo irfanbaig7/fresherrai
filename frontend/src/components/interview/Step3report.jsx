@@ -1,36 +1,34 @@
-import React, { useRef } from 'react'
+import { useRef } from 'react'
 import { motion } from "motion/react"
 import { FiArrowLeft, FiAward, FiCheck, FiTarget, FiTrendingUp, FiX } from 'react-icons/fi'
-import { useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import DownloadBtn from '../resume/DownloadBtn'
-function Step3report({ report, user, setUser }) {
-  const navigate = useNavigate()
+function Step3report({ report, setUser }) {
   const reportRef = useRef(null)
   return (
-    <div className='min-h-screen bg-white flex items-center justify-center md:p-5'>
+    <div className="min-h-dvh bg-[var(--fai-canvas)] px-3 py-4 text-[var(--fai-ink)] sm:px-5 sm:py-7">
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-5xl rounded-[24px] bg-gray-100 border border-white/10 overflow-hidden">
-        <div className='border-b border-white/10 px-8 py-6 flex items-center justify-between'>
+        className="mx-auto w-full max-w-5xl overflow-hidden rounded-3xl border border-[var(--fai-line)] bg-[var(--fai-surface)]">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--fai-line)] px-4 py-5 sm:px-8">
 
           <div>
-            <div onClick={() => navigate("/dashboard")} className='inline-flex items-center gap-2 text-white rounded-full border border-black/20 bg-black px-3 py-1.5 cursor-pointer'>
+            <Link to="/dashboard" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--fai-accent-soft)] px-3 text-[var(--fai-accent)]">
               <FiArrowLeft size={14} />
-              <span className='text-xs text-zinc-100'>Back</span>
+              <span className="text-sm font-bold">Back</span>
 
-            </div>
+            </Link>
 
-            <h1 className='text-2xl font-bold text-black mt-2'>Interview Report</h1>
+            <h1 className="mt-3 text-[clamp(1.9rem,4vw,3rem)] font-extrabold tracking-tight">Interview Report</h1>
 
-            <p className='text-xs mb-2 text-zinc-500 mt-1.5'>
+            <p className="mb-3 mt-1.5 text-sm text-[var(--fai-muted)]">
               AI Generated Performance Analysis
             </p>
 
             <DownloadBtn
               docRef={reportRef}
-              user={user}
               setUser={setUser}
             />
           </div>
@@ -44,7 +42,7 @@ function Step3report({ report, user, setUser }) {
         </div>
 
 
-        <div className='p-8' ref={reportRef}>
+        <div className="min-w-0 p-4 sm:p-8" ref={reportRef}>
           <div className='grid md:grid-cols-3 gap-5'>
             <div className='rounded-2xl bg-[#17181E] border border-white/10 p-6'>
 

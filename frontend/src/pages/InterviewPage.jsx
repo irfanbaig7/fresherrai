@@ -1,51 +1,63 @@
-import React from 'react'
-import { useEffect } from 'react'
-import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { lazy, useEffect, useState } from 'react'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { getInterview } from '../apis/interview.api'
-import Step2interview from '../components/interview/Step2interview'
 
-function InterviewPage({user , setUser}) {
-    const {id} = useParams()
-    const [loading , setLoading] = useState(true)
-    const [interview,setInterview] = useState(null)
-    const navigate = useNavigate()
+const Step2interview = lazy(() => import('../components/interview/Step2interview'))
+const Step3report = lazy(() => import('../components/interview/Step3report'))
 
-    useEffect(()=>{
-        const fetchInterview = async () => {
-            const response = await getInterview(id)
-            const data = response?.interview
-            if(data.status === "completed"){
-                navigate(`/interview/${id}/report`,
-                    {replace: true});
-                    return;
-            }
-            setInterview(data)
-            setLoading(false)
-         }
+function InterviewPage({ user, setUser, report = false }) {
+    const { id } = useParams()
+    const [resource, setResource] = useState(null)
+    const [attempt, setAttempt] = useState(0)
 
-         fetchInterview()
+    useEffect(() => {
+        let active = true
+        getInterview(id).then(({ interview }) => {
+            if (!interview) throw new Error('Interview unavailable')
+            if (active) setResource({ id, attempt, interview })
+        }).catch((error) => {
+            const message = error.response?.status === 404 || error.response?.status === 400
+                ? 'This interview could not be found.'
+                : 'This interview could not be loaded. Try again.'
+            if (active) setResource({ id, attempt, error: message })
+        })
+        return () => { active = false }
+    }, [id, attempt])
 
-    },[id,navigate])
-
-    if(loading){
-        return(
-            <div className="min-h-screen bg-[#07000F] flex items-center justify-center">
-        <div className="w-12 h-12 rounded-full border-4 border-white/20 border-t-white animate-spin" />
-      </div>
+    const current = resource?.id === id && resource.attempt === attempt ? resource : null
+    if (!current) {
+        return <main className="grid min-h-dvh place-items-center bg-[var(--fai-canvas)] text-[var(--fai-ink)]">
+            <p role="status">Loading {report ? 'your report' : 'your interview'}…</p>
+        </main>
+    }
+    const interview = current.interview
+    const question = interview?.questions?.[interview.currentQuestion]
+    if (current.error || (!report && interview.status !== 'completed' && !question)) {
+        return (
+            <main className="grid min-h-dvh place-items-center bg-[var(--fai-canvas)] p-4 text-[var(--fai-ink)]">
+                <div className="w-full max-w-md rounded-2xl border border-[var(--fai-line)] bg-[var(--fai-surface)] p-6">
+                    <h1 role="alert" className="text-lg font-semibold">{current.error ?? 'This interview has no current question.'}</h1>
+                    <div className="mt-4 flex flex-wrap gap-4 text-sm">
+                        <Link to="/dashboard" className="underline">Back to dashboard</Link>
+                        {current.error && <button type="button" onClick={() => setAttempt(value => value + 1)} className="font-semibold text-[var(--fai-accent)]">Try again</button>}
+                    </div>
+                </div>
+            </main>
         )
     }
-    if(!interview) return null
-    
-    return (
-    <Step2interview 
-    interviewData={{
+    if (interview.status === 'completed') {
+        return report
+            ? <Step3report report={interview} setUser={setUser} />
+            : <Navigate to={`/interview/${id}/report`} replace />
+    }
+    if (report) return <Navigate to={`/interview/${id}`} replace />
+
+    return <Step2interview key={id} user={user} interviewData={{
         interviewId: interview._id,
         currentQuestion: interview.currentQuestion,
         totalQuestions: interview.questions.length,
-        question: interview.questions[interview.currentQuestion],
-    }} user={user}    />
-  )
+        question,
+    }} />
 }
 
 export default InterviewPage

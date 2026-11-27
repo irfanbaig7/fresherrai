@@ -1,75 +1,29 @@
-import React from 'react'
 import { FiCheck } from 'react-icons/fi'
 import { GiTwoCoins } from 'react-icons/gi'
 
-function PricingCard({
-    title,
-    price,
-    coins,
-    button,
-    features,
-    popular,
-    disabled,
-    onBuy,
-}) {
+export default function PricingCard({ title, price, coins, button, features, popular, disabled, onBuy }) {
     return (
-        <div className={`relative w-full max-w-[320px] rounded-2xl overflow-hidden border p-5 transition-all
-        ${popular
-          ? "border-violet-400/30 bg-[#000000]/90 backdrop-blur-2xl shadow-[0_8px_40px_rgba(124,58,237,0.2)]"
-          : "border-white/10 bg-[#000000]/90 backdrop-blur-2xl shadow-[0_8px_32px_rgba(0,0,0,0.25)]"
-        }`}>
-            <div className='absolute inset-0 bg-gradient-to-br from-white/[0.08] via-transparent to-transparent pointer-events-none'/>
-
-            {popular && (<div className='absolute -top-8 -right-8 w-28 h-28 bg-violet-500/20 rounded-full blur-3xl pointer-events-none'/>)}
-
-            {popular && (
-                <div className='absolute right-3 top-3 rounded-full bg-violet-600 px-2 py-0.5 text-[10px] font-semibold text-white z-10'>Popular</div>
-            )}
-            
-            <h2 className='relative text-base font-bold text-white'>{title}</h2>
-
-            <div className='relative mt-2.5 flex items-end gap-1.5'>
-                <span className='text-3xl font-extrabold text-white'>{price}</span>
-                {price !== "Free" && (
-                   <span className='pb-1 text-xs text-white/40'>
-                    INR
-
-                   </span>
-
-                )}
+        <article className={`flex w-full min-w-0 flex-col rounded-2xl border p-5 shadow-sm sm:p-6 ${popular ? 'border-[#a69af0] bg-[var(--fai-field)]' : 'border-[var(--fai-line)] bg-[var(--fai-surface)]'}`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-xl font-extrabold">{title}</h2>
+                {popular && <span className="rounded-full bg-[var(--fai-accent-soft)] px-3 py-1 text-xs font-extrabold text-[var(--fai-accent)]">Popular</span>}
             </div>
-
-            <div className='relative mt-3.5 flex items-center gap-1.5 rounded-lg bg-white/5 border border-white/8 p-2.5'>
-            <GiTwoCoins className="text-yellow-400" size={14}/>
-            <span className='text-sm font-semibold text-white'>
-                {coins} Interview Coins
-
-            </span>
+            <div className="mt-3 flex flex-wrap items-baseline gap-1.5">
+                <span className="text-[clamp(2rem,5vw,3rem)] font-extrabold leading-none tracking-tight">{price}</span>
+                {price !== 'Free' && <span className="text-sm font-semibold text-[var(--fai-muted)]">INR</span>}
             </div>
-
-            <div className='relative mt-3.5 space-y-1.5'>
-                {features.map((f)=>(
-                    <div key={f} className='flex items-center gap-2 text-xs text-white/60'>
-                        <FiCheck className="text-green-400 shrink-0" size={13} />
-                        <span>{f}</span>
-                    </div>
-                ))}
-            </div>
-
-            <button disabled={disabled}
-            onClick={onBuy}
-             className={`relative mt-5 w-full rounded-lg py-2 text-sm font-semibold transition
-    ${
-      disabled
-        ? "cursor-not-allowed bg-gray-700 text-gray-400"
-        : popular
-        ? "bg-violet-600 hover:bg-violet-700 text-white shadow-[0_4px_14px_rgba(124,58,237,0.35)]"
-        : "bg-white/8 border border-white/15 text-white hover:border-white/30 hover:bg-white/12"
-    }`}>
-        {button}
-    </button>
-        </div>
+            <p className="mt-4 flex items-center gap-2 rounded-xl bg-[var(--fai-accent-soft)] p-3 text-sm font-extrabold text-[var(--fai-accent)]">
+                <GiTwoCoins aria-hidden /> {coins} Interview Coins
+            </p>
+            <ul className="mb-5 mt-4 space-y-2">
+                {features.map((feature) => <li key={feature} className="flex items-start gap-2 text-sm text-[var(--fai-muted)]">
+                    <FiCheck className="mt-0.5 shrink-0 text-[#176048]" aria-hidden /> {feature}
+                </li>)}
+            </ul>
+            <button type="button" onClick={onBuy} disabled={disabled}
+                className="mt-auto min-h-12 w-full rounded-xl bg-[var(--fai-action)] px-3 py-2 text-sm font-extrabold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)] disabled:cursor-not-allowed disabled:bg-[#eeedf3] disabled:text-[#5d5e72]">
+                {button}
+            </button>
+        </article>
     )
 }
-
-export default PricingCard

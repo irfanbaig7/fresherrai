@@ -4,11 +4,11 @@ WORKDIR /app
 
 COPY package*json ./
 
-RUN npm install
+RUN npm ci --omit=dev
 
 COPY ./gateway/package*json ./gateway/
 
-RUN npm install
+RUN npm ci --prefix gateway --omit=dev
 
 COPY gateway ./gateway 
 

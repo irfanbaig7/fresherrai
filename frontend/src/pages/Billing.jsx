@@ -1,5 +1,4 @@
-import React from 'react'
-import { motion } from "motion/react"
+import ToolHeader from '../components/ToolHeader'
 import { useState } from 'react'
 import { FiMenu, FiX } from 'react-icons/fi'
 import { GiTwoCoins } from 'react-icons/gi'
@@ -31,24 +30,52 @@ const plan = [
         disabled: false,
         features: [
             "300 Interview Coins",
-            "Unlimited Resume Score",
-            "Unlimited Roadmaps",
-            "Priority AI Response",
+            "Resume scoring and PDF exports",
+            "Learning roadmaps and mock interviews",
         ],
     },
 ];
 function Billing({ user, setUser }) {
     const [showMenu, setShowMenu] = useState(false)
+    const [paymentMessage, setPaymentMessage] = useState('')
+    const [recovering, setRecovering] = useState(false)
+    const [checkingOut, setCheckingOut] = useState(false)
 
     const navigate = useNavigate()
+    const updateBalance = ({ interviewCoin }) => {
+        setUser((previous) => ({ ...previous, interviewCoin }))
+    }
+
+    const recoverPayment = async () => {
+        setRecovering(true)
+        setPaymentMessage('')
+        try {
+            const { data } = await api.post("/api/billing/recover")
+            updateBalance(data)
+            setPaymentMessage(data.credited ? 'Payment recovered and coins added.' : 'Payment already credited.')
+        } catch (error) {
+            setPaymentMessage(error.response?.data?.message ?? 'Could not recover the payment. Try again.')
+        } finally {
+            setRecovering(false)
+        }
+    }
+
     const handlePayment = async (plan) => {
-        if (plan.disabled) return;
+        if (plan.disabled || checkingOut || recovering) return
+        const key = import.meta.env.VITE_RAZORPAY_KEY_ID
+        if (!key || typeof window.Razorpay !== 'function') {
+            setPaymentMessage('Checkout is unavailable. Refresh the page and try again.')
+            return
+        }
+        setCheckingOut(true)
+        setPaymentMessage('')
+        let verifying = false
         try {
             const result = await api.post("/api/billing/create",
                 { planId: plan.title.toLowerCase() })
 
             const options = {
-                key: import.meta.env.VITE_RAZORPAY_KEY_ID,
+                key,
                 amount: result.data.order.amount,
                 currency: result.data.order.currency,
                 name: "FresherAI",
@@ -56,29 +83,28 @@ function Billing({ user, setUser }) {
                 order_id: result.data.order.id,
 
                 handler: async function (response) {
+                    verifying = true
+                    setPaymentMessage('Verifying payment…')
                     try {
-                        await api.post("/api/billing/verify", response)
-
-                        const coinRes = await api.post("/api/auth/add-coins", { coins: plan.coins })
-
-                        setUser((prev) => ({
-                            ...prev, interviewCoin: coinRes.data.interviewCoin
-                        }))
-
-                        alert("Payment Successful 🎉")
+                        const { data } = await api.post("/api/billing/verify", response)
+                        updateBalance(data)
                         navigate("/dashboard")
 
                     } catch (error) {
-                        console.log(error);
-
-                        alert(
-                            error?.response?.data?.message ||
-                            "Payment verification failed"
-                        );
+                        setPaymentMessage(error.response?.data?.message ??
+                            'Could not confirm the payment. Use Recover payment before trying a new purchase.')
+                    } finally {
+                        setCheckingOut(false)
                     }
-
                 },
-
+                modal: {
+                    ondismiss: () => {
+                        if (!verifying) {
+                            setCheckingOut(false)
+                            setPaymentMessage('Checkout closed. If you paid, use Recover payment to check.')
+                        }
+                    },
+                },
 
                 theme: {
                     color: "#000000",
@@ -88,28 +114,24 @@ function Billing({ user, setUser }) {
 
 
             const razorpay = new window.Razorpay(options);
+            razorpay.on('payment.failed', () => {
+                setPaymentMessage('Payment did not go through. You can retry in checkout.')
+            })
             razorpay.open()
 
 
         } catch (error) {
-            console.log(error)
+            setCheckingOut(false)
+            setPaymentMessage(error.response?.data?.message ?? 'Could not open checkout. Try again.')
         }
     }
     return (
-        <div className='min-h-screen bg-white text-[#0A0A0A]'>
-            <motion.nav
-                initial={{ y: -60, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ duration: 0.5, ease: "easeOut" }}
-                className='sticky top-0 z-20 border-b border-black/8 bg-white/80 backdrop-blur-xl'>
-                <div className='mx-auto flex h-12 max-w-7xl items-center justify-between px-3 sm:px-5'>
-                    <div onClick={() => navigate("/dashboard")}
-                        className='flex cursor-pointer items-center gap-1.5'>
-                        <span className='text-sm font-extrabold sm:text-base text-[#0A0A0A]'>FresherAI</span>
-                        <span className='hidden rounded bg-black/5 px-1.5 py-0.5 text-[10px] text-black/50 sm:block'>Interview Coins</span>
-                    </div>
+        <div className='fai-tool min-h-dvh'>
+            <ToolHeader title="Coins & billing">
+                <div className="relative">
 
-                    <button onClick={() => setShowMenu(!showMenu)} className='flex h-8 w-8 items-center justify-center rounded-lg border border-black/15 text-black/60 transition hover:border-black/35 hover:text-[#0A0A0A]'>
+                    <button type="button" onClick={() => setShowMenu(!showMenu)} aria-expanded={showMenu} aria-label="Coin costs"
+                        className="relative z-40 flex size-11 items-center justify-center rounded-xl border border-[var(--fai-line)] text-[var(--fai-accent)] hover:bg-[var(--fai-accent-soft)]">
                         {showMenu ? <FiX size={16} /> : <FiMenu size={16} />}
 
 
@@ -129,18 +151,20 @@ function Billing({ user, setUser }) {
                                     </div>
 
                                     <div>
-                                        <p className="text-[10px] text-white/40">
+                                        <p className="text-xs text-white/40">
                                             Available Coins
                                         </p>
-                                        <h3 className='text-lg font-bold text-white'>{user?.interviewCoin}</h3>
+                                        <h3 className='text-xl font-extrabold text-white'>{user?.interviewCoin}</h3>
                                     </div>
 
                                 </div>
 
                                 <div className='relative mt-3.5 space-y-1.5'>
                                     {[
-                                        { title: "Resume Builder", coin: "-10" },
+                                        { title: "PDF export", coin: "-10" },
                                         { title: "Resume Scorer", coin: "-10" },
+                                        { title: "AI Job Match", coin: "-10" },
+                                        { title: "AI STAR Coach", coin: "-10" },
                                         { title: "Roadmap Generator", coin: "-20" },
                                         { title: "AI Interview", coin: "-50" },
                                     ].map((item) => (
@@ -158,7 +182,7 @@ function Billing({ user, setUser }) {
                                 </div>
 
                                 <div className='relative mt-3.5 rounded-lg border border-violet-400/20 bg-violet-500/10 p-2.5'>
-                                    <p className="text-[10px] leading-4 text-violet-300">
+                                    <p className="text-xs leading-4 text-violet-300">
                                         Every AI feature uses Interview Coins.
                                         Buy more coins anytime to continue using
                                         Resume Builder, Resume Scorer,
@@ -173,23 +197,33 @@ function Billing({ user, setUser }) {
 
                 </div>
 
-            </motion.nav>
+            </ToolHeader>
 
-            <div className='mx-auto max-w-4xl px-4 py-6'>
+            <div className='mx-auto max-w-4xl px-4 py-7 sm:px-7 sm:py-10'>
 
                 <div className='text-center'>
-                    <h1 className="text-3xl font-bold text-[#0A0A0A]">
+                    <h1 className="text-[clamp(1.85rem,3.3vw,2.65rem)] font-extrabold text-[var(--fai-ink)]">
                         Interview Coins
                     </h1>
-                    <p className="mt-2 text-sm text-black/45">
-                        Use coins for Resume Scoring, Resume Builder, AI Interviews, and Roadmap Generation.
+                    <p className="mt-2 text-sm text-[var(--fai-muted)]">
+                        Use coins for resume tools, interviews, learning roadmaps, job matching, and answer coaching.
                     </p>
                 </div>
 
-                <div className='mt-8 grid place-items-center gap-3 md:grid-cols-2'>
+                <div className="mt-6 text-center">
+                    <button type="button" onClick={recoverPayment} disabled={recovering || checkingOut}
+                        className="min-h-11 rounded-xl border border-[var(--fai-line)] bg-[var(--fai-surface)] px-4 py-2 text-sm font-bold text-[var(--fai-accent)] hover:bg-[var(--fai-accent-soft)] disabled:opacity-50">
+                        {recovering ? 'Checking payment…' : 'Recover payment'}
+                    </button>
+                    {paymentMessage && <p role="status" className="mt-3 text-sm">{paymentMessage}</p>}
+                </div>
+
+                <div className='mt-6 grid gap-4 sm:mt-8 sm:grid-cols-2'>
                     {plan.map((plan) => (
                         <PricingCard key={plan.title}
                             {...plan}
+                            disabled={plan.disabled || checkingOut || recovering}
+                            button={!plan.disabled && checkingOut ? 'Checkout in progress…' : plan.button}
                             onBuy={() => handlePayment(plan)} />
                     ))
                     }

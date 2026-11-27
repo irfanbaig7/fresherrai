@@ -157,6 +157,7 @@ const interviewSchema = new mongoose.Schema(
     },
     {
         timestamps: true,
+        optimisticConcurrency: true,
     }
 );
 

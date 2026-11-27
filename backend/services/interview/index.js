@@ -1,8 +1,8 @@
 import express from "express"
-import dotenv from "dotenv"
+import "dotenv/config"
+import { requireSession } from "../../shared/requireSession.js"
 import { connectDB } from "./config/db.js"
 import interviewRouter from "./routes/interview.route.js"
-dotenv.config()
 
 const app = express()
 
@@ -15,7 +15,7 @@ app.get("/" , (req,res)=>{
 })
 
 
-app.use("/",interviewRouter)
+app.use("/", requireSession, interviewRouter)
 
 
 app.listen(PORT , ()=>{

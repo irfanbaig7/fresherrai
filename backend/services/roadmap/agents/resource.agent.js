@@ -8,7 +8,7 @@ const resourceAgent = async (state) => {
         const roadmap = state.roadmap
         const moduleTitles = roadmap.modules.map((module) => module.title).join("\n");
 
-        const docsResponse = await llm.invoke([
+        const docsResponse = await llm([
             new SystemMessage(`
 You are an expert software engineer.
 
@@ -24,12 +24,12 @@ Rules:
 
 Return format:
 
-[
+{ "resources": [
   {
     "title":"",
     "article":""
   }
-]
+] }
 `), new HumanMessage(`Modules: ${moduleTitles}`)
         ])
 
@@ -42,7 +42,7 @@ Return format:
                     .replace(/```json/g, "")
                     .replace(/```/g, "")
                     .trim()
-            );
+            ).resources ?? [];
 
         } catch {
 
@@ -54,10 +54,10 @@ Return format:
 
         docs.forEach((item) => {
 
-      docsMap.set(
-        item.title.toLowerCase(),
-        item.article
-      );
+            if (typeof item.title === "string" && typeof item.article === "string" &&
+                /^https?:\/\//i.test(item.article)) {
+                docsMap.set(item.title.toLowerCase(), item.article);
+            }
 
     });
 

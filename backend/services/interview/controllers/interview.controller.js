@@ -1,4 +1,4 @@
-import { json } from "express";
+import { checkCoins, CoinError, saveWithCoins } from "../../../shared/coins.js";
 import redis from "../../../shared/redis/redis.js";
 import graph from "../graph/graph.js";
 import Interview from "../models/interview.model.js";
@@ -11,15 +11,19 @@ export const startInterview = async (req, res) => {
             type,
             role,
             useResume = false,
-            resume = {}, } = req.body;
+            resume, } = req.body ?? {};
 
-        if (!type && !role) {
+        if (!["technical", "hr"].includes(type) || typeof role !== "string" || !role.trim() || role.length > 120) {
             return res.status(400).json({
                 success: false,
                 message: "Interview type and role are required",
             });
         }
 
+        if (useResume && !resume) {
+            return res.status(400).json({ message: "Upload a resume or turn off Use Resume." });
+        }
+        await checkCoins(Interview.db, userId, 50);
         const result = await graph.invoke({
             action: "start",
             role,
@@ -37,28 +41,20 @@ export const startInterview = async (req, res) => {
             });
         }
 
-        const interview = await Interview.create({
-            userId,
+        const { data: interview, interviewCoin } = await saveWithCoins(Interview.db, req, 50, async (session) => {
+            const [created] = await Interview.create([{
+                userId, type, role: role.trim(), useResume, questions, status: "in-progress",
+            }], { session });
+            return created;
+        });
 
-            type,
-
-            role,
-
-            useResume,
-
-            questions,
-
-            currentQuestion: 0,
-
-            status: "in-progress",
-        })
-
-        await redis.del(`interviews:${userId}`)
+        await redis.del(`interviews:${userId}`).catch(() => console.warn("Could not refresh interview history"));
 
         return res.status(200).json({
             success: true,
 
             interviewId: interview._id,
+            interviewCoin,
 
             currentQuestion: 0,
 
@@ -68,13 +64,11 @@ export const startInterview = async (req, res) => {
         })
     } catch (error) {
 
-        console.log(error)
-
-        return res.status(500).json({
-
+        if (error instanceof CoinError) return res.status(error.status).json({ message: error.message });
+        console.error("Interview generation failed:", error.name, error.status ?? "");
+        return res.status(503).json({
             success: false,
-
-            message: error.message,
+            message: "Interview questions could not be generated. No coins were used. Try again.",
 
         });
     }
@@ -84,9 +78,10 @@ export const startInterview = async (req, res) => {
 export const submitAnswer = async (req, res) => {
     try {
         const userId = req.headers["x-user-id"]
-        const { interviewId, answer } = req.body
+        const { interviewId, answer, questionIndex } = req.body ?? {}
 
-        if (!interviewId && !answer) {
+        if (typeof interviewId !== "string" || !/^[a-f0-9]{24}$/i.test(interviewId) ||
+            typeof answer !== "string" || !answer.trim() || answer.length > 20000) {
             return res.status(400).json({
                 success: false,
                 message: "Interview Id and Answer are required",
@@ -113,6 +108,9 @@ export const submitAnswer = async (req, res) => {
         }
 
         const index = interview.currentQuestion
+        if (questionIndex !== undefined && questionIndex !== index) {
+            return res.status(409).json({ message: "This interview has moved to another question. Reload to continue." });
+        }
         const currentQuestion = interview.questions[index]
 
         if (!currentQuestion) {
@@ -172,7 +170,7 @@ export const submitAnswer = async (req, res) => {
 
             await interview.save()
 
-            await redis.del(`interviews:${userId}`)
+            await redis.del(`interviews:${userId}`).catch(() => console.warn("Could not refresh interview history"));
 
             return res.status(200).json({
 
@@ -191,7 +189,7 @@ export const submitAnswer = async (req, res) => {
 
         await interview.save()
 
-        await redis.del(`interviews:${userId}`)
+        await redis.del(`interviews:${userId}`).catch(() => console.warn("Could not refresh interview history"));
 
         return res.status(200).json({
 
@@ -212,13 +210,15 @@ export const submitAnswer = async (req, res) => {
 
     } catch (error) {
 
-        console.log(error);
-
-        return res.status(500).json({
+        if (error.name === "VersionError") {
+            return res.status(409).json({ message: "This answer was already handled. Reload the interview to continue." });
+        }
+        console.error("Interview feedback failed:", error.name, error.status ?? "");
+        return res.status(503).json({
 
             success: false,
 
-            message: error.message,
+            message: "Your answer could not be evaluated. Try submitting it again.",
 
         });
 

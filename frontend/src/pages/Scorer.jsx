@@ -1,5 +1,4 @@
-import React from 'react'
-import { useNavigate } from 'react-router-dom'
+import ToolHeader from '../components/ToolHeader'
 import { motion } from "motion/react"
 import { useState } from 'react'
 import { FiAlertCircle, FiTrendingUp, FiUploadCloud, FiUser, FiZap } from 'react-icons/fi'
@@ -7,7 +6,6 @@ import api from '../utils/axios'
 import { useDispatch, useSelector } from 'react-redux'
 import { setResume } from '../redux/resumeSlice'
 import { PolarAngleAxis, RadialBar, RadialBarChart } from "recharts"
-import { useCoins } from '../apis/user.api'
 const ScoreRing = ({ score }) => {
     const color = score >= 75 ? "#7c3aed" : score >= 50 ? "#f59e0b" : "#ef4444";
     return (
@@ -30,7 +28,7 @@ const ScoreRing = ({ score }) => {
             </RadialBarChart>
 
             <div className='absolute flex  items-center'>
-                <span className='text-lg font-bold text-white leading-none'>{score}</span>
+                <span className='text-xl font-extrabold text-white leading-none'>{score}</span>
                 <span className='text-[9px] text-gray-200 mt-0.5'>/100</span>
             </div>
 
@@ -46,91 +44,55 @@ const Tag = ({ text, color }) => {
         yellow: "bg-yellow-50 text-yellow-700 border-yellow-200",
     };
     return (
-        <div className={`text-[10px] px-1.5 py-1 rounded-md border font-medium ${styles[color]}`}>
+        <div className={`text-xs px-1.5 py-1 rounded-md border font-medium ${styles[color]}`}>
             {text}
 
         </div>
     )
 }
 
-const Navbar = ({ label }) => {
-    const navigate = useNavigate()
-    return (
-        <motion.nav
-            initial={{ y: -60, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.5, ease: "easeOut" }}
-            className='fixed inset-x-0 top-0 z-20 border-b border-black/8 bg-white/80 backdrop-blur-xl'>
-            <div className='mx-auto flex h-12 max-w-7xl items-center justify-start px-3 sm:px-5'>
-                <div onClick={() => navigate("/dashboard")}
-                    className='flex cursor-pointer items-center gap-1.5'>
-                    <span className='text-sm font-extrabold sm:text-base text-[#0A0A0A]'>FresherAI</span>
-                    <span className='hidden rounded bg-black/5 px-1.5 py-0.5 text-[10px] text-black/50 sm:block'>{label}</span>
-                </div>
-
-            </div>
-
-        </motion.nav>
-
-    )
-}
-
-function Scorer({ user, setUser }) {
+function Scorer({ setUser }) {
     const [file, setFile] = useState(null)
     const [loading, setLoading] = useState(false)
+    const [error, setError] = useState('')
+    const [replacing, setReplacing] = useState(false)
     const dispatch = useDispatch()
     const { resume } = useSelector((state) => state.resume)
 
     const uploadResume = async () => {
-        if (!file) {
-            alert("Please select a PDF")
-        }
+        if (!file || loading) return
+        setLoading(true)
+        setError('')
         try {
-            setLoading(true)
-
-            try {
-                const coinResponse = await useCoins({ coins: 10, action: "resume-scorer" })
-                setUser((prev) => ({
-                    ...prev, interviewCoin: coinResponse?.interviewCoin,
-                }))
-            } catch (error) {
-                setLoading(false)
-                alert("Failed to use coins.")
-                return;
-            }
-
             const formData = new FormData()
             formData.append("resume", file)
-
-            const response = await api.post("/api/resume/upload", formData)
-
-            dispatch(setResume(response?.data?.data))
-            setLoading(false)
-
-
-
+            const { data } = await api.post("/api/resume/upload", formData)
+            dispatch(setResume(data.data))
+            setUser((previous) => ({ ...previous, interviewCoin: data.interviewCoin }))
+            setFile(null)
+            setReplacing(false)
         } catch (error) {
-            console.log(error)
-            alert("Upload failed")
+            setError(error.response?.data?.message ?? 'Resume analysis could not finish. Try again.')
+        } finally {
             setLoading(false)
         }
     }
     // scorer section
 
-    if (resume) return (
-        <div className='min-h-screen bg-white text-[#0A0A0A]'>
-            <Navbar label="Resume Scorer" />
+    if (resume && !replacing) return (
+        <div className='fai-tool min-h-dvh'>
+            <ToolHeader title="Resume Analysis" />
 
-            <section className='max-w-6xl mx-auto px-3 pt-18 sm:pt-20 pb-8 space-y-3.5'>
+            <section className='max-w-6xl mx-auto px-4 py-6 sm:px-7 sm:py-9 space-y-3.5'>
                 {/* header */}
                 <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
                     <div>
-                        <p className='text-[10px] text-black/40 tracking-widest uppercase mb-0.5'>Resume Analysis</p>
-                        <h2 className='text-lg font-bold'>{resume?.name}</h2>
+                        <p className='text-xs text-[var(--fai-muted)] tracking-widest uppercase mb-0.5'>Resume Analysis</p>
+                        <h2 className='text-xl font-extrabold'>{resume?.name}</h2>
 
                     </div>
-                    <button onClick={() => dispatch(setResume(null))}
-                        className='text-[10px] sm:text-xs text-black/50 hover:text-[#0A0A0A] border border-black/15 hover:border-black/35 px-2.5 py-1 rounded-lg transition-colors'>Re-upload</button>
+                    <button onClick={() => setReplacing(true)}
+                        className='text-xs sm:text-xs text-[var(--fai-muted)] hover:text-[var(--fai-ink)] border border-[var(--fai-line)] hover:border-black/35 px-2.5 py-1 rounded-lg transition-colors'>Re-upload</button>
                 </div>
 
                 {/* Score */}
@@ -256,47 +218,53 @@ function Scorer({ user, setUser }) {
     )
     //upload section
     return (
-        <div className='min-h-screen bg-white text-[#0A0A0A]'>
-            <Navbar label="Resume Scorer" />
+        <div className='fai-tool min-h-dvh'>
+            <ToolHeader title="Resume Analysis" />
 
 
-            <section className='flex min-h-screen items-center justify-center px-3 pt-18 pb-6'>
+            <section className='flex justify-center px-4 py-7 sm:py-12'>
 
                 <motion.div
                     initial={{ y: 60, opacity: 0 }}
                     animate={{ y: 0, opacity: 1 }}
                     transition={{ duration: 0.5, delay: 0.05 }}
-                    className='relative w-full max-w-sm rounded-3xl overflow-hidden bg-[#000000]/90 backdrop-blur-2xl border border-white/10 p-4 shadow-[0_8px_32px_rgba(0,0,0,0.25)] sm:p-6'>
-                    <div className='absolute inset-0 bg-gradient-to-br from-white/[0.08] via-transparent to-transparent pointer-events-none' />
+                    className='relative w-full max-w-xl rounded-3xl border border-[var(--fai-line)] bg-[var(--fai-surface)] p-5 shadow-sm sm:p-8'>
 
-                    <p className='relative text-[10px] text-white/40 tracking-widest uppercase mb-1.5'>Step 1 t0 2 </p>
-
-                    <div className='relative w-full h-1 bg-white/10 rounded-full mb-4'>
-                        <div className='h-1 bg-white rounded-full w-1/2' /></div>
-
-                    <h2 className='relative text-lg font-bold mb-1 text-white'>
+                    <h1 className='relative mb-1 text-[clamp(1.65rem,4vw,2.4rem)] font-extrabold leading-tight'>
                         Upload Your Resume
-                    </h2>
-                    <p className='relative text-white/45 text-xs mb-4'>
-                        We'll score it and give you actionable feedback
+                    </h1>
+                    <p className='relative mb-5 text-sm text-[var(--fai-muted)]'>
+                        Get an ATS score and suggestions. 10 coins on success.
                     </p>
 
 
                     <label className={`relative flex flex-col items-center justify-center w-full h-40 sm:h-48 rounded-2xl border-2 border-dashed cursor-pointer transition-colors
               ${file
-                            ? "border-white/40 bg-white/[0.06]"
-                            : "border-white/15 bg-white/[0.03] hover:border-white/30"
+                            ? "border-[var(--fai-accent)] bg-[var(--fai-accent-soft)]"
+                            : "border-[#bdb4f2] bg-[var(--fai-field)] hover:border-[var(--fai-accent)]"
                         }`}>
-                        <FiUploadCloud className={`text-4xl sm:text-5xl mb-2.5 ${file ? "text-white" : "text-white/30"}`} />
-                        <p className="text-xs font-medium text-white/80">
-                            {file ? file.name : "Click or drag PDF here"}
+                        <FiUploadCloud className="mb-2.5 text-4xl text-[var(--fai-accent)] sm:text-5xl" aria-hidden />
+                        <p className="max-w-full break-all px-3 text-center text-sm font-extrabold">
+                            {file ? file.name : "Choose a PDF"}
                         </p>
-                        <p className="text-[10px] text-white/35 mt-1">PDF only · Max 20MB</p>
+                        <p className="mt-1 text-xs text-[var(--fai-muted)]">PDF only · Max 20 MB</p>
 
                         <input type='file'
                             accept='.pdf'
-                            className='hidden'
-                            onChange={(e) => setFile(e.target.files[0])}
+                            className='sr-only'
+                            disabled={loading}
+                            onChange={(event) => {
+                                const selected = event.target.files[0]
+                                if (!selected) return
+                                if (!selected.name.toLowerCase().endsWith('.pdf') || selected.size > 20 * 1024 * 1024) {
+                                    setFile(null)
+                                    setError('Choose a PDF no larger than 20 MB.')
+                                    event.target.value = ''
+                                    return
+                                }
+                                setFile(selected)
+                                setError('')
+                            }}
                         />
                     </label>
 
@@ -304,10 +272,13 @@ function Scorer({ user, setUser }) {
                         whileHover={{ scale: 1.07 }}
                         whileTap={{ scale: 0.97 }}
                         onClick={uploadResume}
-                        disabled={!file || loading} className='relative mt-4 w-full h-10 rounded-xl font-semibold text-xs bg-white text-[#0A0A0A] shadow-[0_4px_14px_rgba(255,255,255,0.15)] hover:bg-white/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all'>
+                        disabled={!file || loading} className='relative mt-4 min-h-12 w-full rounded-xl bg-[var(--fai-action)] px-4 text-sm font-extrabold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)] disabled:opacity-45 disabled:cursor-not-allowed'>
                         {loading ? "Analyzing..." : "Analyze Resume"}
 
                     </motion.button>
+                    {error && <p role="alert" className="relative mt-3 text-sm text-[var(--fai-danger)]">{error}</p>}
+                    {replacing && <button type="button" onClick={() => setReplacing(false)} disabled={loading}
+                        className="relative mt-3 text-sm text-[var(--fai-accent)] underline">Back to current analysis</button>}
 
 
 

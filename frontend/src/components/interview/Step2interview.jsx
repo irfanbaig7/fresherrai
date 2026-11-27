@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 import { useState } from 'react'
 import maleVideo from "../../assets/male-ai.mp4"
 import femaleVideo from "../../assets/female-ai.mp4"
@@ -16,11 +16,14 @@ const navigate = useNavigate()
   const [answer, setAnswer] = useState("");
   const [feedback, setFeedback] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [nextResult, setNextResult] = useState(null);
   const [timeLeft, setTimeLeft] = useState(interviewData.question.timer || 60);
   const [timerActive, setTimerActive] = useState(true); // paused once the answer is submitted
 
   // UI toggles
-  const [micOn, setMicOn] = useState(true); // user's manual preference — only changed by the mic button
+  const [micOn, setMicOn] = useState(false);
+  const [mediaError, setMediaError] = useState("");
   const [cameraOn, setCameraOn] = useState(false);
   const [codeOpen, setCodeOpen] = useState(false);
 
@@ -29,13 +32,15 @@ const navigate = useNavigate()
   const [subtitle, setSubtitle] = useState("");
   const [selectedVoice, setSelectedVoice] = useState(null);
   const [voiceGender, setVoiceGender] = useState("female");
-  const [introSpoken, setIntroSpoken] = useState(false);
 
   // Refs
   const aiVideoRef = useRef(null);
   const userVideoRef = useRef(null);
   const recognitionRef = useRef(null);
   const streamRef = useRef(null);
+  const cameraRequest = useRef(null);
+  const introSpoken = useRef(false);
+  const submitting = useRef(false);
 
 
   const videoSource = voiceGender === "female" ? femaleVideo : maleVideo
@@ -45,8 +50,9 @@ const navigate = useNavigate()
   // Speech recognition
 
   useEffect(()=>{
-    if(!("webkitSpeechRecognition" in window))return;
-    const rec = new window.webkitSpeechRecognition()
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) return;
+    const rec = new Recognition();
      rec.lang = "en-US";
     rec.continuous = true;
     rec.interimResults = false;
@@ -55,20 +61,32 @@ const navigate = useNavigate()
       setAnswer((prev)=>prev + " "+ t)
     }
     recognitionRef.current = rec
+    rec.onerror = ({ error }) => {
+      if (error === "not-allowed" || error === "audio-capture") {
+        setMicOn(false);
+        setMediaError("Microphone access is unavailable. You can type your answer.");
+      }
+    };
+    return () => { rec.abort(); recognitionRef.current = null; };
   },[])
 
 
   const startMic = ()=>{
-    recognitionRef.current?.start()
+    try { recognitionRef.current?.start(); } catch { /* Recognition can already be active. */ }
   }
   const stopMic = ()=>{
     recognitionRef.current?.stop()
   }
 
   const toggleMic = ()=>{
+    if (!recognitionRef.current) {
+      setMediaError("Voice input is unavailable in this browser. You can type your answer.");
+      return;
+    }
+    setMediaError("");
     if(micOn){
       stopMic()
-    }else{
+    }else if (!isAIPlaying && timerActive){
       startMic()
     }
     setMicOn(!micOn)
@@ -80,20 +98,40 @@ const navigate = useNavigate()
       streamRef.current = null;
       setCameraOn(false);
 
-    }else{
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({video:true})
-        streamRef.current = stream
-        setCameraOn(true)
-        setTimeout(()=>{
-          if(userVideoRef.current) userVideoRef.current.srcObject = stream
-
-        },100)
-      } catch (error) {
-        setCameraOn(false)
+      return;
+    }
+    if (cameraRequest.current) return;
+    const request = {};
+    cameraRequest.current = request;
+    setMediaError("");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      if (cameraRequest.current !== request) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
       }
+      streamRef.current = stream;
+      setCameraOn(true);
+    } catch {
+      if (cameraRequest.current === request) {
+        setMediaError("Camera access is unavailable. You can continue without video.");
+      }
+    } finally {
+      if (cameraRequest.current === request) cameraRequest.current = null;
     }
   }
+
+  useEffect(() => {
+    if (cameraOn && userVideoRef.current) userVideoRef.current.srcObject = streamRef.current;
+  }, [cameraOn]);
+
+  useEffect(() => {
+    return () => {
+      cameraRequest.current = null;
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    };
+  }, []);
 
   const handleSubmitCode= (code) => {
    setAnswer((prev)=>{
@@ -106,13 +144,14 @@ const navigate = useNavigate()
 
   useEffect(()=>{
     if (timeLeft <= 0 || !timerActive) return;
-    const t = setInterval(() => setTimeLeft((p) => p - 1), 1000);
-    return () => clearInterval(t);
+    const t = setTimeout(() => setTimeLeft((remaining) => remaining - 1), 1000);
+    return () => clearTimeout(t);
 
   },[timeLeft , timerActive])
 
 
   useEffect(()=>{
+    if (!window.speechSynthesis) return;
     const load = ()=>{
       const voices = window.speechSynthesis.getVoices()
       if(!voices.length)return;
@@ -123,165 +162,115 @@ const navigate = useNavigate()
       else             { setSelectedVoice(voices[0]); setVoiceGender("female"); }
     }
     load()
-    window.speechSynthesis.onvoiceschanged = load
+    window.speechSynthesis.addEventListener("voiceschanged", load);
+    return () => {
+      window.speechSynthesis.removeEventListener("voiceschanged", load);
+      window.speechSynthesis.cancel();
+    };
 
   },[])
 
-  const speakText = (text)=>
-    new Promise((resolve)=>{
-      if (!window.speechSynthesis || !selectedVoice || !text?.trim()) { resolve(); return; }
+  const resumeMicAfterSpeech = useEffectEvent(() => {
+    if (micOn && timerActive) startMic();
+  });
 
-      window.speechSynthesis.cancel()
+  const readQuestion = useEffectEvent((voice, prompt) => {
+    const firstName = user?.name?.trim().split(" ")[0];
+    const introduction = firstName ? `Welcome, ${firstName}. ` : "Welcome. ";
+    const text = introSpoken.current ? prompt : introduction + prompt;
+    introSpoken.current = true;
 
-      setTimeout(()=>{
-        const utter = new SpeechSynthesisUtterance(text.replace(/,/g, ", ... ").replace(/\./g, ". ... "))
-        utter.voice  = selectedVoice;
-        utter.rate   = 0.92;
-        utter.pitch  = 1.05;
-        utter.volume = 1;
-        utter.onstart=()=>{
-          setIsAIPlaying(true)
-          stopMic()
-          aiVideoRef.current?.play()
-        }
-        utter.onend=()=>{
-          aiVideoRef.current?.pause()
-          setIsAIPlaying(false)
-          if(micOn) startMic()
-            setTimeout(()=>{ setSubtitle("");resolve() },300)
-        }
-        setSubtitle(text)
-        window.speechSynthesis.speak(utter)
-      },150)
-    
-    })
-  
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.voice = voice;
+    utterance.rate = 0.92;
+    utterance.onstart = () => {
+      setSubtitle(text);
+      setIsAIPlaying(true);
+      stopMic();
+      aiVideoRef.current?.play().catch(() => {});
+    };
+    const finish = () => {
+      aiVideoRef.current?.pause();
+      setIsAIPlaying(false);
+      setSubtitle("");
+      resumeMicAfterSpeech();
+    };
+    utterance.onend = finish;
+    utterance.onerror = finish;
+    window.speechSynthesis.speak(utterance);
+    return () => {
+      utterance.onstart = null;
+      utterance.onend = null;
+      utterance.onerror = null;
+      window.speechSynthesis.cancel();
+      aiVideoRef.current?.pause();
+    };
+  });
 
-  useEffect(()=>{
-    if(!selectedVoice || introSpoken)return;
-    const runIntro=async () => {
-      setIntroSpoken(true)
-      await new Promise((r) => setTimeout(r, 1200));
-      await speakText(`Welcome ${user?.name.split(" ")[0]}! Let's begin your interview.`);
-      await new Promise((r) => setTimeout(r, 900));
-      await speakText(interviewData.question.question);
+  useEffect(() => {
+    if (!selectedVoice || !question.question) return;
+    let cancelSpeech;
+    const start = setTimeout(() => {
+      cancelSpeech = readQuestion(selectedVoice, question.question);
+    }, 400);
+    return () => {
+      clearTimeout(start);
+      cancelSpeech?.();
+    };
+  }, [selectedVoice, question.question]);
+
+
+
+  const submit = async () => {
+    const text = answer.trim() || (timeLeft === 0 ? "No answer provided. Time over." : "");
+    if (!text || submitting.current || nextResult) return;
+    submitting.current = true;
+    setTimerActive(false);
+    stopMic();
+    setLoading(true);
+    setSubmitError("");
+    try {
+      const result = await submitAnswer({
+        interviewId: interviewData.interviewId, answer: text, questionIndex: currentIndex,
+      });
+      setFeedback(result.feedback);
+      setNextResult(result);
+    } catch (error) {
+      setSubmitError(error.response?.data?.message ?? "Your answer could not be submitted. Try again.");
+    } finally {
+      submitting.current = false;
+      setLoading(false);
     }
-    runIntro()
+  };
 
-  },[selectedVoice])
+  const submitOnTimeout = useEffectEvent(() => { void submit(); });
+  useEffect(() => {
+    if (timeLeft !== 0 || !timerActive) return;
+    const timeout = setTimeout(() => submitOnTimeout(), 0);
+    return () => clearTimeout(timeout);
+  }, [timeLeft, timerActive]);
 
-
-
-  useEffect(()=>{
-    setQuestion(interviewData.question);
-    setCurrentIndex(interviewData.currentQuestion);
-    setTimeLeft(interviewData.question.timer || 60);
-
-  },[interviewData])
-
-  
-  useEffect(()=>{
-    if(!selectedVoice || !introSpoken)return;
-    const speakQuestion = async () => {
-      await new Promise((r) => setTimeout(r, 900));
-      await speakText(question.question);
+  const advance = () => {
+    if (nextResult.completed) {
+      navigate(`/interview/${interviewData.interviewId}/report`);
+      return;
     }
-    speakQuestion()
-
-  },[question])
-
-  useEffect(()=>{
-     setTimeLeft(question.timer || 60);
+    setQuestion(nextResult.question);
+    setCurrentIndex(nextResult.currentQuestion);
+    setTimeLeft(nextResult.question.timer || 60);
     setTimerActive(true);
-
-  },[question])
-
-
-
-  useEffect(()=>{
-    if(timeLeft !== 0)return;
-    const autoSubmit = async () => {
-      await speakText("Time is up. Submitting your answer now.");
-      const finalAnswer = answer.trim() || "No answer provided. Time over.";
-
-      setLoading(true)
-
-    const res = await submitAnswer({ interviewId: interviewData.interviewId, answer:finalAnswer})
-
-    if(res.completed){
-       setFeedback(res.feedback);
-        await new Promise((r) => setTimeout(r, 700));
-        await speakText(
-          res.feedback?.feedback ||
-          "Great job! Your interview is complete. Preparing your report now."
-        );
-        setLoading(false);
-        navigate(`/interview/${interviewData.interviewId}/report`);
-        return;
-    }
-
-     setFeedback(res.feedback);
-      await new Promise((r) => setTimeout(r, 700));
-      await speakText(
-        res.feedback?.feedback ||
-        "Noted your answer. Let's move to the next question."
-      );
-      setLoading(false);
-      setQuestion(res.question);
-      setCurrentIndex(res.currentQuestion);
-      setAnswer("");
-      setFeedback(null);
-
-
-    }
-
-
-    autoSubmit()
-   
-
-  },[timeLeft])
-
-
-  const submit =async ()=>{
-
-    if(!answer.trim())return;
-
-    setTimerActive(false)
-    setLoading(true)
-
-    const res = await submitAnswer({ interviewId: interviewData.interviewId, answer})
-
-    if(res.completed){
-       setFeedback(res.feedback);
-        await new Promise((r) => setTimeout(r, 700));
-        await speakText(
-          res.feedback?.feedback ||
-          "Great job! Your interview is complete. Preparing your report now."
-        );
-        setLoading(false);
-        navigate(`/interview/${interviewData.interviewId}/report`);
-        return;
-    }
-
-     setFeedback(res.feedback);
-      await new Promise((r) => setTimeout(r, 700));
-      await speakText(
-        res.feedback?.feedback ||
-        "Noted your answer. Let's move to the next question."
-      );
-      setLoading(false);
-      setQuestion(res.question);
-      setCurrentIndex(res.currentQuestion);
-      setAnswer("");
-      setFeedback(null);
-
-  }
+    setAnswer("");
+    setFeedback(null);
+    setNextResult(null);
+    setIsAIPlaying(false);
+    setSubtitle("");
+  };
 
   
 
 
   return (
-    <div className='min-h-screen bg-white flex items-center justify-center p-3 sm:p-5'>
+    <div className="min-h-dvh bg-[var(--fai-canvas)] p-3 sm:p-5">
 
 
       {codeOpen && <CodeEditor onClose={()=>setCodeOpen(false)} onSubmitCode={handleSubmitCode} />}
@@ -290,7 +279,7 @@ const navigate = useNavigate()
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className='w-full max-w-5xl bg-[#0E1016] border border-white/10 rounded-2xl sm:rounded-[24px] overflow-hidden shadow-[0_0_60px_rgba(255,255,255,.03)] grid lg:grid-cols-[36%_64%]'>
+        className='mx-auto w-full max-w-5xl bg-[#0E1016] border border-white/10 rounded-2xl sm:rounded-[24px] overflow-hidden shadow-[0_0_60px_rgba(255,255,255,.03)] grid lg:grid-cols-[minmax(0,36%)_minmax(0,64%)]'>
         {/* left */}
 
         <div className='flex flex-col border-b lg:border-b-0 lg:border-r border-white/8 p-4 sm:p-5 gap-3'>
@@ -359,9 +348,9 @@ const navigate = useNavigate()
               :
               <div className='flex flex-col items-center gap-2'>
                 <div className='w-14 h-14 rounded-full bg-white/10 border border-white/15 flex items-center justify-center'>
-                <span className='text-2xl font-bold text-white'>{user?.name.charAt(0).toUpperCase()}</span>
+                <span className='text-2xl font-bold text-white'>{user?.name?.charAt(0).toUpperCase()}</span>
                 </div>
-                <span className='text-xs text-white/35'>{user?.name.split(" ")[0]}</span>
+                <span className='text-xs text-white/60'>{user?.name?.split(" ")[0]}</span>
                 </div>}     
           </div>
 
@@ -369,6 +358,9 @@ const navigate = useNavigate()
           <div className='flex flex-col items-center gap-1.5 pt-1'>
             <div className='flex items-center justify-center gap-3'>
               <motion.button
+              type="button"
+              aria-label="Microphone"
+              aria-pressed={micOn}
               onClick={toggleMic} 
               whileHover={{ scale: 1.08 }} 
               whileTap={{ scale: 0.93 }}
@@ -380,6 +372,9 @@ const navigate = useNavigate()
               </motion.button>
 
               <motion.button 
+              type="button"
+              aria-label="Camera"
+              aria-pressed={cameraOn}
               whileHover={{ scale: 1.08 }} 
               whileTap={{ scale: 0.93 }}
               onClick={toggleCamera}
@@ -392,6 +387,8 @@ const navigate = useNavigate()
               </motion.button>
 
               <motion.button 
+              type="button"
+              aria-label="Open code editor"
               whileHover={{ scale: 1.08 }} 
               whileTap={{ scale: 0.93 }}
               onClick={()=>setCodeOpen(true)}
@@ -472,7 +469,7 @@ const navigate = useNavigate()
             onChange={(e)=>setAnswer(e.target.value)}
             value={answer}
             rows={5}
-            onKeyDown={(e)=>{if(e.ctrlKey && e.key === "Enter") submit()}}
+            onKeyDown={(e) => { if (e.ctrlKey && e.key === "Enter") { e.preventDefault(); submit(); } }}
             placeholder='Write your answer here… or speak if mic is on'
              className='flex-1 w-full rounded-xl bg-[#17181E] border border-white/8 p-4 text-sm text-white outline-none resize-none focus:border-white/25 transition placeholder-white/20'/>
           </div>
@@ -493,8 +490,10 @@ const navigate = useNavigate()
           </div>
 
 
+          {mediaError && <p role="status" className="mt-3 text-sm text-amber-200">{mediaError}</p>}
+          {submitError && <p role="alert" className="mt-3 text-sm text-red-300">{submitError}</p>}
           <div className='flex items-center justify-between mt-4 pt-3 border-t border-white/8'>
-          <span className='text-xs text-zinc-600 hidden sm:block'>
+          <span className='text-xs text-zinc-400 hidden sm:block'>
             Press{" "}
             <span className='mx-1 rounded bg-white/10 px-1.5 py-0.5 text-white text-[10px]'>
              Ctrl+Enter
@@ -504,8 +503,8 @@ const navigate = useNavigate()
           <motion.button 
           whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              onClick={submit}
-              disabled={loading || !answer.trim()}
+              onClick={nextResult ? advance : submit}
+              disabled={loading || (!nextResult && !answer.trim() && timeLeft > 0)}
               className='ml-auto h-10 min-w-[150px] justify-center px-5 rounded-xl bg-white text-black text-sm font-semibold flex items-center gap-2 disabled:opacity-40 transition'
 
               
@@ -516,7 +515,7 @@ const navigate = useNavigate()
                   Submitting…
                 </>
               ) : (
-                <>Submit Answer <FiArrowRight size={15} /></>
+                <>{nextResult ? (nextResult.completed ? "View Report" : "Next Question") : "Submit Answer"} <FiArrowRight size={15} /></>
               )}
 
           </motion.button>

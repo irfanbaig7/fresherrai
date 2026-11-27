@@ -36,12 +36,15 @@ export async function feedbackNode(state) {
 
 
 export async function summaryNode(state) {
+    const questions = state.questions.map((question, index) =>
+        index === state.questions.length - 1 ? { ...(question.toObject?.() ?? question), feedback: state.feedback } : question
+    );
     const report = await summaryAgent({
          role: state.role,
 
         type: state.type,
 
-        questions: state.questions,
+        questions,
     })
 
     return {

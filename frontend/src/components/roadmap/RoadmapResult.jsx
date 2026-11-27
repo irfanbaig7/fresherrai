@@ -1,67 +1,37 @@
-import React from 'react'
-import { motion } from "motion/react";
-import { FiCheckCircle, FiClock, FiMap, FiTarget, FiX } from 'react-icons/fi';
-import ModuleCard from './ModuleCard';
-function RoadmapResult({roadmap, onClear}) {
-  return (
-    <motion.div 
-    initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.3 }}>
+import { FiClock, FiEdit2, FiLayers, FiTarget } from 'react-icons/fi'
+import ModuleCard from './ModuleCard'
 
-        <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-         className='relative overflow-hidden bg-[#000000]/90 backdrop-blur-2xl border border-white/10 rounded-2xl p-5 mb-5 shadow-[0_8px_32px_rgba(0,0,0,0.22)]'>
-            <div className='absolute inset-0 bg-gradient-to-br from-white/[0.08] via-transparent to-transparent pointer-events-none'/>
-
-            <div className='relative flex items-start justify-between mb-4'>
-
-                <div>
-                    <p className='text-xs text-white/35 tracking-widest uppercase mb-1'>Your Roadmap</p>
-                    <h2 className='text-xl font-bold text-white'>{roadmap.title}</h2>
-                    <p className='text-sm text-white/45 mt-0.5'>
-                    Target: <span className="text-violet-400 font-medium">{roadmap.targetPackage}</span>
-                    </p>
-                </div>
-                <button onClick={onClear} className='text-white/30 hover:text-white/70 transition-colors mt-0.5'>
-                <FiX size={16}/></button>
-            </div>
-
-            <div className='relative grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3'>
-                {[
-            { icon: FiTarget,      label: "Difficulty", value: roadmap.level },
-            { icon: FiClock,       label: "Duration",   value: roadmap.duration },
-            { icon: FiCheckCircle, label: "Modules",    value: `${roadmap.modules.length} topics` },
-          ].map(({icon:Icon , label , value})=>(
-            <div key={label} className='rounded-xl p-3 bg-white/5 border border-white/8'>
-                <div className='flex items-center gap-1.5 mb-1'>
-                    <Icon size={11} className="text-white/30"/>
-                    <span className='text-xs text-white/30'>{label}</span>
+export default function RoadmapResult({ roadmap, onEdit }) {
+    const modules = Array.isArray(roadmap.modules) ? roadmap.modules : []
+    return (
+        <section aria-labelledby="roadmap-result-heading">
+            <div className="rounded-3xl border border-[var(--fai-line)] bg-[var(--fai-surface)] p-5 shadow-sm sm:p-7">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="min-w-0">
+                        <h2 id="roadmap-result-heading" className="break-words text-[clamp(1.55rem,3vw,2.45rem)] font-extrabold leading-tight">{roadmap.title}</h2>
+                        <p className="mt-2 text-sm text-[var(--fai-muted)]">Target salary: {roadmap.targetPackage}</p>
                     </div>
-                    <p className='text-sm font-semibold text-white'>{value}</p>
-
+                    <button type="button" onClick={onEdit} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--fai-line)] px-3 text-sm font-bold text-[var(--fai-accent)] hover:bg-[var(--fai-accent-soft)]">
+                        <FiEdit2 aria-hidden /> Edit plan inputs
+                    </button>
+                </div>
+                <dl className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
+                    {[
+                        { label: 'Level', value: roadmap.level, icon: FiTarget },
+                        { label: 'Duration', value: roadmap.duration, icon: FiClock },
+                        { label: 'Modules', value: modules.length, icon: FiLayers },
+                    ].map(({ label, value, icon: Icon }) => (
+                        <div key={label} className="min-w-0 rounded-xl bg-[var(--fai-field)] p-3 sm:p-4">
+                            <dt className="flex items-center gap-1.5 text-xs font-bold text-[var(--fai-muted)]"><Icon aria-hidden /> {label}</dt>
+                            <dd className="mt-1 break-words text-sm font-extrabold sm:text-base">{value ?? '—'}</dd>
+                        </div>
+                    ))}
+                </dl>
             </div>
-          ))}
-            </div>
-
-        </motion.div>
-
-        <div className='mb-4'>
-            <p className='text-xs text-black/40 font-semibold uppercase tracking-widest mb-3 flex items-center gap-2'>
-            <FiMap size={12}/> Learning Modules </p>
-            <div className='flex flex-col gap-2'>
-                {
-                    roadmap.modules.map((m,i)=>(
-                        <ModuleCard key={m.title} mod={m} index={i}/>
-                    ))
-                }
-            </div>
-        </div>
-      
-    </motion.div>
-  )
+            <h3 className="mb-3 mt-6 text-lg font-extrabold sm:text-xl">Learning modules</h3>
+            <ol className="space-y-3">
+                {modules.map((module, index) => <li key={`${module.title}-${index}`}><ModuleCard mod={module} index={index} /></li>)}
+            </ol>
+        </section>
+    )
 }
-
-export default RoadmapResult

@@ -5,19 +5,12 @@ export const getCurrentUser = async () => {
         const response = await api.get("/api/me")
         return response.data
     } catch (error) {
-        
-        return null
+        if (error.response?.status === 401) return null
+        throw error
     }
 }
 
-export const useCoins = async (data)=>{
-    try {
-        const response = await api.post("/api/auth/use-coins" , data)
-        console.log(response.data)
-        return response.data
-    } catch (error) {
-        console.log(error)
-        
-        throw error;
-    }
+export const spendCoins = async (action) => {
+    const response = await api.post("/api/auth/use-coins", { action })
+    return response.data
 }

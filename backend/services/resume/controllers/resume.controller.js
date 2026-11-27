@@ -1,121 +1,52 @@
-
-
-// pdf  ---->  pdf Storage  ---> text ---> llm ---> agent ---> promt ---> data ---> save mongoDb ---> redis -->pdf delete ---> resume data ( score , missing skills , recommen.)
-
-import redis from "../../../shared/redis/redis.js";
+import { checkCoins, CoinError, saveWithCoins } from "../../../shared/coins.js";
 import { resumeAgent } from "../agents/resume.agent.js";
 import extractText from "../config/pdf.js";
 import Resume from "../models/resume.model.js";
-import fs from "fs"
 
+const COST = 10;
+const TEXT_FIELDS = ["name", "email", "phone", "summary", "suggestedRole"];
+const LIST_FIELDS = ["skills", "projects", "education", "experience", "strengths", "weaknesses", "missingSkills", "recommendations"];
 
-export const uploadResume = async (req,res) => {
+export async function uploadResume(req, res) {
+    if (!req.file) return res.status(400).json({ message: "Choose a PDF resume first." });
+    const userId = req.headers["x-user-id"];
     try {
-        const file = req.file;
-        if(!file){
-            return res.status(400).json({
-                success:false,
-                message:"Resume PDF is required"
-            })
+        await checkCoins(Resume.db, userId, COST);
+        let extractedText;
+        try {
+            extractedText = (await extractText(req.file.buffer)).trim();
+        } catch {
+            return res.status(422).json({ message: "This PDF could not be read. Try exporting an unlocked PDF." });
         }
-        const userId = req.headers["x-user-id"];
-
-          if(!userId){
-            return res.status(400).json({
-                success:false,
-                message:"UserId is required"
-            })
+        if (!extractedText.replace(/--\s*\d+ of \d+\s*--/g, "").trim()) {
+            return res.status(422).json({ message: "No selectable text was found. Upload a text-based PDF instead of a scan." });
         }
 
-        const resumeText = await extractText(file.path)
-
-        const aiResponse = await resumeAgent(resumeText)
-
-        const resumeData = JSON.parse(aiResponse)
-
-        let resume = await Resume.findOne({userId})
-
-        if(resume){
-            Object.assign(resume,{
-                ...resumeData,
-                extractedText:resumeText
-
-            }    
-            )
-            await resume.save()
-        }else{
-            resume = await Resume.create({
-                userId,
-                extractedText:resumeText,
-                ...resumeData
-            })
+        const analysis = JSON.parse(await resumeAgent(extractedText.slice(0, 30000)));
+        if (!Number.isFinite(analysis?.score) || !Array.isArray(analysis.skills)) {
+            throw new Error("Incomplete resume analysis");
         }
+        const content = { extractedText, score: Math.max(0, Math.min(100, Math.round(analysis.score))) };
+        for (const field of TEXT_FIELDS) content[field] = typeof analysis[field] === "string" ? analysis[field] : "";
+        for (const field of LIST_FIELDS) content[field] = Array.isArray(analysis[field]) ? analysis[field].filter(value => typeof value === "string") : [];
 
-        await redis.set(`resume:${userId}`,JSON.stringify(resume));
-
-        await fs.unlinkSync(file.path);
-
-        return res.status(200).json({
-            success:true,
-            message:"Resume analyzed successfully",
-            data:resume
-        })
-
-        
+        const result = await saveWithCoins(Resume.db, req, COST, (session) => Resume.findOneAndUpdate(
+            { userId }, { $set: content }, { upsert: true, returnDocument: "after", runValidators: true, session },
+        ));
+        return res.json({ success: true, ...result });
     } catch (error) {
-        console.log(error)
-
-        if(file){
-            await fs.unlinkSync(file.path);
-        }
-        return res.status(500).json({
-            success:false,
-            message:error.message,
-        })
-        
+        if (error instanceof CoinError) return res.status(error.status).json({ message: error.message });
+        console.error("Resume analysis failed:", error.name, error.status ?? "");
+        return res.status(503).json({ message: "Resume analysis could not finish. No coins were used. Please try again." });
     }
 }
 
-
-export const getResume = async (req,res) => {
+export async function getResume(req, res) {
     try {
-        const userId = req.headers["x-user-id"];
-
-    const cache = await redis.get(`resume:${userId}`)
-
-    if(cache){
-        return res.status(200).json({
-            success:true,
-            source:"redis",
-            data:JSON.parse(cache)
-        })
-    }
-    const resume = await Resume.findOne({userId})
-
-    if(!resume){
-        return res.status(404).json({
-            success:false,
-            message:"resume not found"
-        })
-    }
-
-    await redis.set(`resume:${userId}`,JSON.stringify(resume));
-   
-
-     return res.status(200).json({
-            success:true,
-            source:"mongoDb",
-            data:resume
-        })
-        
+        const data = await Resume.findOne({ userId: req.headers["x-user-id"] });
+        return res.json({ success: true, data });
     } catch (error) {
-        console.log(error)
-         return res.status(500).json({
-            success:false,
-            message:error.message,
-        })
+        console.error("Could not load resume:", error.name);
+        return res.status(503).json({ message: "Your saved resume could not be loaded." });
     }
-    
-
-
 }

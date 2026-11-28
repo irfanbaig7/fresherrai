@@ -88,6 +88,12 @@ function Dashboard({ user, setUser }) {
                     </dl>
 
                     <div className="workspace-columns">
+                        {stats?.completed > 0 && <section aria-labelledby="interview-performance" className="workspace-performance">
+                            <h2 id="interview-performance">Interview performance</h2>
+                            <InterviewGraph technicalData={history.technicalData ?? []} hrData={history.hrData ?? []}
+                                technicalCount={history.technicalCount ?? 0} hrCount={history.hrCount ?? 0} />
+                        </section>}
+
                         <section className="workspace-panel workspace-history-panel" aria-labelledby="recent-interviews">
                             <div className="workspace-panel-heading">
                                 <h2 id="recent-interviews">Recent interviews</h2>
@@ -138,12 +144,6 @@ function Dashboard({ user, setUser }) {
                                 ))}
                             </ul>
                         </section>
-
-                        {stats?.completed > 0 && <section aria-labelledby="interview-performance" className="workspace-performance">
-                            <h2 id="interview-performance">Interview performance</h2>
-                            <InterviewGraph technicalData={history.technicalData ?? []} hrData={history.hrData ?? []}
-                                technicalCount={history.technicalCount ?? 0} hrCount={history.hrCount ?? 0} />
-                        </section>}
                     </div>
                 </div>
             </main>

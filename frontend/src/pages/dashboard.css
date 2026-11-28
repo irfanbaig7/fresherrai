@@ -197,7 +197,8 @@
     }
     .workspace-history-panel { grid-area: 1 / 1; }
     .workspace-tools-panel { grid-area: 1 / 2 / span 2; }
-    .workspace-performance { grid-area: 2 / 1; }
+    .workspace-performance { grid-area: 1 / 1; }
+    .workspace-performance + .workspace-history-panel { grid-row: 2; }
 }
 @media (max-width: 75rem) {
     .workspace-tab-label { display: none; }

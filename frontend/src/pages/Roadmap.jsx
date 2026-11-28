@@ -25,6 +25,7 @@ export default function Roadmap({ user, setUser }) {
     const historyDialog = useRef(null)
     const roleInput = useRef(null)
     const result = useRef(null)
+    const lowBalance = Number.isFinite(user?.interviewCoin) && user.interviewCoin < 20
 
     useEffect(() => {
         if (roadmap) result.current?.focus({ preventScroll: true })
@@ -66,7 +67,7 @@ export default function Roadmap({ user, setUser }) {
 
     async function generate(event) {
         event.preventDefault()
-        if (loading || !role.trim()) return
+        if (loading || !role.trim() || lowBalance) return
         setLoading(true)
         setError('')
         try {
@@ -147,11 +148,14 @@ export default function Roadmap({ user, setUser }) {
 
                         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--fai-line)] pt-4">
                             <p className="text-sm text-[var(--fai-muted)]">20 coins on success{Number.isFinite(user?.interviewCoin) && <span className="block text-xs">{user.interviewCoin} available</span>}</p>
-                            <button type="submit" disabled={loading || !role.trim()}
+                            <button type="submit" disabled={loading || !role.trim() || lowBalance}
                                 className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--fai-action)] px-4 py-2 text-sm font-extrabold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)] disabled:cursor-not-allowed disabled:opacity-55 sm:w-auto">
                                 <FiSend aria-hidden /> {loading ? 'Building roadmap…' : 'Generate roadmap'}
                             </button>
                         </div>
+                        {lowBalance && <p className="mt-3 text-sm text-[var(--fai-muted)]">
+                            You need 20 coins to generate a roadmap. <Link to="/billing" className="font-bold text-[var(--fai-accent)] underline">View coin options</Link>
+                        </p>}
                         {loading && <p role="status" className="mt-3 text-sm text-[var(--fai-muted)]">Preparing topics and gathering resources.</p>}
                         {error && <p role="alert" className="mt-3 rounded-xl bg-[var(--fai-danger-bg)] p-3 text-sm text-[var(--fai-danger)]">{error}</p>}
                     </form>

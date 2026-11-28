@@ -1,6 +1,5 @@
 import ToolHeader from '../components/ToolHeader'
 import { useState } from 'react'
-import { FiMenu, FiX } from 'react-icons/fi'
 import { GiTwoCoins } from 'react-icons/gi'
 import PricingCard from '../components/PricingCard'
 import api from '../utils/axios'
@@ -36,7 +35,6 @@ const plan = [
     },
 ];
 function Billing({ user, setUser }) {
-    const [showMenu, setShowMenu] = useState(false)
     const [paymentMessage, setPaymentMessage] = useState('')
     const [recovering, setRecovering] = useState(false)
     const [checkingOut, setCheckingOut] = useState(false)
@@ -127,88 +125,37 @@ function Billing({ user, setUser }) {
     }
     return (
         <div className='fai-tool min-h-dvh'>
-            <ToolHeader title="Coins & billing">
-                <div className="relative">
+            <ToolHeader title="Coins & billing" />
 
-                    <button type="button" onClick={() => setShowMenu(!showMenu)} aria-expanded={showMenu} aria-label="Coin costs"
-                        className="relative z-40 flex size-11 items-center justify-center rounded-xl border border-[var(--fai-line)] text-[var(--fai-accent)] hover:bg-[var(--fai-accent-soft)]">
-                        {showMenu ? <FiX size={16} /> : <FiMenu size={16} />}
-
-
-                    </button>
-
-                    {showMenu && (
-                        <>
-                            <div onClick={() => setShowMenu(false)} className='fixed inset-0 z-30 bg-black/20 lg:hidden' />
-
-                            <div className='absolute right-1 top-11 z-40 w-[240px] max-w-[calc(100vw-24px)] rounded-xl overflow-hidden bg-[#000000]/90 backdrop-blur-2xl border border-white/10 p-3.5 shadow-[0_8px_32px_rgba(0,0,0,0.25)]'>
-                                <div className='absolute inset-0 bg-gradient-to-br from-white/[0.08] via-transparent to-transparent pointer-events-none' />
-
-                                <div className='relative flex items-center gap-2 border-b border-white/10 pb-3'>
-
-                                    <div className='flex h-9 w-9 items-center justify-center rounded-lg bg-yellow-500/15 border border-yellow-400/20'>
-                                        <GiTwoCoins className='text-yellow-400 text-sm' />
-                                    </div>
-
-                                    <div>
-                                        <p className="text-xs text-white/40">
-                                            Available Coins
-                                        </p>
-                                        <h3 className='text-xl font-extrabold text-white'>{user?.interviewCoin}</h3>
-                                    </div>
-
-                                </div>
-
-                                <div className='relative mt-3.5 space-y-1.5'>
-                                    {[
-                                        { title: "PDF export", coin: "-10" },
-                                        { title: "Resume Scorer", coin: "-10" },
-                                        { title: "AI Job Match", coin: "-10" },
-                                        { title: "AI STAR Coach", coin: "-10" },
-                                        { title: "Roadmap Generator", coin: "-20" },
-                                        { title: "AI Interview", coin: "-50" },
-                                    ].map((item) => (
-                                        <div key={item.title} className='flex items-center justify-between rounded-lg bg-white/5 border border-white/8 px-2.5 py-1.5'>
-                                            <span className="text-xs text-white/70">
-                                                {item.title}
-                                            </span>
-                                            <span className="text-xs font-bold text-red-400">
-                                                {item.coin}
-                                            </span>
-
-                                        </div>
-                                    ))}
-
-                                </div>
-
-                                <div className='relative mt-3.5 rounded-lg border border-violet-400/20 bg-violet-500/10 p-2.5'>
-                                    <p className="text-xs leading-4 text-violet-300">
-                                        Every AI feature uses Interview Coins.
-                                        Buy more coins anytime to continue using
-                                        Resume Builder, Resume Scorer,
-                                        AI Interview and Roadmap Generator.
-                                    </p>
-
-                                </div>
-                            </div>
-
-                        </>
-                    )}
-
-                </div>
-
-            </ToolHeader>
-
-            <div className='mx-auto max-w-4xl px-4 py-7 sm:px-7 sm:py-10'>
-
-                <div className='text-center'>
-                    <h1 className="text-[clamp(1.85rem,3.3vw,2.65rem)] font-extrabold text-[var(--fai-ink)]">
-                        Interview Coins
-                    </h1>
+            <main className="mx-auto max-w-4xl px-4 py-7 sm:px-7 sm:py-10">
+                <div className="text-center">
+                    <h1 className="text-[clamp(1.85rem,3.3vw,2.65rem)] font-extrabold">Interview Coins</h1>
                     <p className="mt-2 text-sm text-[var(--fai-muted)]">
                         Use coins for resume tools, interviews, learning roadmaps, job matching, and answer coaching.
                     </p>
+                    <p className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[var(--fai-accent-soft)] px-3 py-2 text-sm font-extrabold text-[var(--fai-accent)]">
+                        <GiTwoCoins aria-hidden /> {user?.interviewCoin ?? '—'} coins available
+                    </p>
                 </div>
+
+                <details className="mt-6 rounded-2xl border border-[var(--fai-line)] bg-[var(--fai-surface)] px-4">
+                    <summary className="cursor-pointer py-3 text-sm font-extrabold text-[var(--fai-accent)] focus-visible:outline-2 focus-visible:outline-[var(--fai-accent)]">Coin costs</summary>
+                    <dl className="grid gap-x-6 pb-3 text-sm sm:grid-cols-2">
+                        {[
+                            ['PDF export', 10],
+                            ['Resume Analysis', 10],
+                            ['AI Job Match', 10],
+                            ['AI STAR Coach', 10],
+                            ['Learning Roadmap', 20],
+                            ['Mock interview', 50],
+                        ].map(([label, cost]) => (
+                            <div key={label} className="flex items-center justify-between gap-3 border-t border-[var(--fai-line)] py-2">
+                                <dt>{label}</dt>
+                                <dd className="shrink-0 font-bold">{cost} coins</dd>
+                            </div>
+                        ))}
+                    </dl>
+                </details>
 
                 <div className="mt-6 text-center">
                     <button type="button" onClick={recoverPayment} disabled={recovering || checkingOut}
@@ -229,8 +176,7 @@ function Billing({ user, setUser }) {
                     }
 
                 </div>
-            </div>
-
+            </main>
         </div>
     )
 }

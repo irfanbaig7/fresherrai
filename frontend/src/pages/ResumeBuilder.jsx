@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { FiArrowLeft, FiArrowRight, FiEye } from 'react-icons/fi'
 import ToolHeader from '../components/ToolHeader'
 import ResumeForm from '../components/resume/ResumeForm'
@@ -14,13 +14,32 @@ const steps = [
     { title: 'Education', subtitle: 'Include your academic background.' },
 ]
 
-export default function ResumeBuilder({ setUser }) {
+function loadDraft(draftKey) {
+    if (!draftKey) return initialData
+    try {
+        return { ...initialData, ...JSON.parse(sessionStorage.getItem(draftKey)) }
+    } catch {
+        return initialData
+    }
+}
+
+export default function ResumeBuilder({ userId, setUser }) {
+    const draftKey = userId && `fresherai.resume-draft.${userId}`
     const [step, setStep] = useState(0)
-    const [data, setData] = useState(initialData)
+    const [data, setData] = useState(() => loadDraft(draftKey))
     const [showPreview, setShowPreview] = useState(false)
     const active = steps[step]
     const last = step === steps.length - 1
     const preview = () => setShowPreview(true)
+
+    useEffect(() => {
+        if (!draftKey) return
+        try {
+            sessionStorage.setItem(draftKey, JSON.stringify(data))
+        } catch {
+            // The editor remains usable when browser storage is unavailable.
+        }
+    }, [data, draftKey])
 
     if (showPreview) return <PreviewResume data={data} setUser={setUser} onBack={() => setShowPreview(false)} />
 
@@ -33,6 +52,13 @@ export default function ResumeBuilder({ setUser }) {
             </ToolHeader>
             <main className="mx-auto max-w-5xl px-4 py-5 sm:px-7 sm:py-9">
                 <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] lg:gap-6">
+                    <label className="grid gap-1 text-sm font-bold lg:hidden">
+                        Resume section
+                        <select value={step} onChange={event => setStep(Number(event.target.value))}
+                            className="min-h-11 w-full rounded-xl border border-[var(--fai-line)] bg-[var(--fai-surface)] px-3 text-[var(--fai-ink)]">
+                            {steps.map(({ title }, index) => <option key={title} value={index}>{title}</option>)}
+                        </select>
+                    </label>
                     <nav aria-label="Resume sections" className="hidden rounded-2xl border border-[var(--fai-line)] bg-[var(--fai-surface)] p-3 lg:block">
                         {steps.map(({ title }, index) => (
                             <button key={title} type="button" onClick={() => setStep(index)} aria-current={step === index ? 'step' : undefined}

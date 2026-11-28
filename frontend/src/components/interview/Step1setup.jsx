@@ -25,6 +25,7 @@ function Step1setup({ user, setUser }) {
     const [uploadError, setUploadError] = useState('')
     const [startError, setStartError] = useState('')
     const busy = uploading || starting
+    const lowBalance = Number.isFinite(user?.interviewCoin) && user.interviewCoin < 50
 
     const chooseFile = (event) => {
         const selected = event.target.files[0]
@@ -60,7 +61,7 @@ function Step1setup({ user, setUser }) {
 
     const start = async (event) => {
         event.preventDefault()
-        if (busy || !role.trim() || (useResume && (!resume || file))) return
+        if (busy || lowBalance || !role.trim() || (useResume && (!resume || file))) return
         setStarting(true)
         setStartError('')
         try {
@@ -168,11 +169,14 @@ function Step1setup({ user, setUser }) {
                         </div>
                         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--fai-line)] pt-5">
                             <span className="text-sm text-[var(--fai-muted)]">50 coins on success</span>
-                            <button type="submit" disabled={busy || !role.trim() || (useResume && (!resume || Boolean(file)))}
+                            <button type="submit" disabled={busy || lowBalance || !role.trim() || (useResume && (!resume || Boolean(file)))}
                                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--fai-action)] px-5 py-3 text-sm font-semibold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">
                                 {starting ? 'Preparing questions…' : 'Start Interview'} <FiArrowRight aria-hidden />
                             </button>
                             {startError && <p role="alert" className="w-full text-sm text-[var(--fai-danger)]">{startError}</p>}
+                            {lowBalance && <p className="w-full text-sm text-[var(--fai-muted)]">
+                                You need 50 coins to start an interview. <Link to="/billing" className="font-bold text-[var(--fai-accent)] underline">View coin options</Link>
+                            </p>}
                         </div>
                     </form>
                 </div>

@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
-import { Link, Routes, Route, Navigate } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
+import { Link, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import Home from './pages/Home'
 import { getCurrentUser } from './apis/user.api'
 import { getResume } from './apis/resume.api'
@@ -23,7 +23,16 @@ function Loading() {
   </main>
 }
 
+function ResetPageScroll() {
+  const { pathname } = useLocation()
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+  return null
+}
+
 function App() {
+  const { pathname } = useLocation()
   const [user,setUser]= useState(null)
   const [loading , setLoading] = useState(true)
   const [sessionFailed, setSessionFailed] = useState(false)
@@ -57,19 +66,28 @@ function App() {
   }, [dispatch, userId])
 
 
+  function retrySession() {
+    setSessionFailed(false)
+    setLoading(true)
+    setAttempt(value => value + 1)
+  }
+
   if (loading) return <Loading />
+  if (sessionFailed && pathname === '/') return <Home setUser={setUser} retrySession={retrySession} />
   if (sessionFailed) return <main className="grid min-h-dvh place-items-center bg-[var(--fai-canvas)] p-4 text-[var(--fai-ink)]">
     <div role="alert" className="w-full max-w-md rounded-2xl border border-[var(--fai-line)] bg-[var(--fai-surface)] p-6">
       <h1 className="text-lg font-semibold">FresherAI could not reach the server.</h1>
-      <button type="button" className="mt-3 font-semibold text-[var(--fai-accent)]" onClick={() => {
-        setSessionFailed(false); setLoading(true); setAttempt(value => value + 1)
-      }}>Try again</button>
+      <div className="mt-3 flex flex-wrap items-center gap-4">
+        <button type="button" className="min-h-11 font-semibold text-[var(--fai-accent)]" onClick={retrySession}>Try again</button>
+        <Link to="/" className="underline">Back to home</Link>
+      </div>
     </div>
   </main>
 
   return (
    <Suspense fallback={<Loading />}>
 
+   <ResetPageScroll />
    <Routes>
     <Route path='/' element={
       user ? <Navigate to="/dashboard" replace/> : <Home setUser={setUser}/>
@@ -84,7 +102,7 @@ function App() {
       : <Navigate to="/" replace/> }/>
 
       <Route path='/resume' element={
-      user ? <ResumeBuilder setUser={setUser}/>
+      user ? <ResumeBuilder key={userId} userId={userId} setUser={setUser}/>
       : <Navigate to="/" replace/> }/>
 
       <Route path='/interview' element={

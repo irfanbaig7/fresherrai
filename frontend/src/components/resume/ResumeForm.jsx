@@ -39,12 +39,12 @@ function TextArea({label, value, onChange, placeholder, rows = 3}){
 
 function EntryCard({ children, onRemove }){
     return(
-        <div className='relative overflow-hidden bg-[#F8F9FA] border-2 border-[var(--fai-line)] rounded-xl p-3 shadow-[0_2px_10px_rgba(0,0,0,0.05)]'>
-            <button onClick={onRemove}
-            className='absolute top-2.5 right-2.5 z-10 text-[var(--fai-muted)] hover:text-red-500 transition-colors'>
-            <FiTrash2 size={13}/>
+        <div className='relative rounded-xl border border-[var(--fai-line)] bg-[var(--fai-field)] p-3'>
+            <button type="button" onClick={onRemove} aria-label="Remove entry"
+            className='absolute top-2 right-2 grid size-11 place-items-center rounded-lg text-[var(--fai-muted)] hover:bg-[var(--fai-danger-bg)] hover:text-[var(--fai-danger)]'>
+            <FiTrash2 size={16} aria-hidden />
             </button>
-            <div className='relative flex flex-col gap-2.5 pr-6'>{children}</div>
+            <div className='flex flex-col gap-2.5 pr-11'>{children}</div>
         </div>
     )
 }
@@ -55,9 +55,9 @@ function ResumeForm({step , data , setData}) {
         <div className='flex flex-col gap-3'>
             <Input label="Full Name" placeholder="Rahul Sharma" onChange={(v)=>setData({...data , name:v})} value={data.name}/>
 
-            <Input label="Email" placeholder="rahul@email.com" onChange={(v) => setData({ ...data, email: v })} value={data.email}/>
+            <Input label="Email" type="email" placeholder="rahul@email.com" onChange={(v) => setData({ ...data, email: v })} value={data.email}/>
 
-            <Input label="Phone"  placeholder="+91 9876543210"  onChange={(v) => setData({ ...data, phone: v })} value={data.phone}   />
+            <Input label="Phone" type="tel" placeholder="+91 9876543210" onChange={(v) => setData({ ...data, phone: v })} value={data.phone} />
 
             <Input label="Location" placeholder="Jhansi, UP" onChange={(v) => setData({ ...data, location: v })} value={data.location} />
 

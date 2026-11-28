@@ -3,6 +3,9 @@ import redis from "../../shared/redis/redis.js"
 const readSession = async (req, res, next, required) => {
     try {
         const sessionId = req.cookies?.session
+        if ((sessionId || !required) && redis.status !== "ready") {
+            return res.status(503).json({ message: "Sign-in is temporarily unavailable." })
+        }
 
         if(!sessionId){
             if (!required) return next()
@@ -20,8 +23,8 @@ const readSession = async (req, res, next, required) => {
 
         next();
 
-    } catch (error) {
-         return res.status(500).json({message:error.message});
+    } catch {
+        return res.status(503).json({ message: "Sign-in is temporarily unavailable." })
     }
 }
 

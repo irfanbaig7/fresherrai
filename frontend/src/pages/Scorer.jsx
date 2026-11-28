@@ -83,16 +83,16 @@ function Scorer({ setUser }) {
         <div className='fai-tool min-h-dvh'>
             <ToolHeader title="Resume Analysis" />
 
-            <section className='max-w-6xl mx-auto px-4 py-6 sm:px-7 sm:py-9 space-y-3.5'>
+            <main className='max-w-6xl mx-auto px-4 py-6 sm:px-7 sm:py-9 space-y-3.5'>
                 {/* header */}
                 <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
                     <div>
                         <p className='text-xs text-[var(--fai-muted)] tracking-widest uppercase mb-0.5'>Resume Analysis</p>
-                        <h2 className='text-xl font-extrabold'>{resume?.name}</h2>
+                        <h1 className='break-words text-xl font-extrabold'>{resume?.name || 'Your resume results'}</h1>
 
                     </div>
-                    <button onClick={() => setReplacing(true)}
-                        className='text-xs sm:text-xs text-[var(--fai-muted)] hover:text-[var(--fai-ink)] border border-[var(--fai-line)] hover:border-black/35 px-2.5 py-1 rounded-lg transition-colors'>Re-upload</button>
+                    <button type="button" onClick={() => setReplacing(true)}
+                        className='min-h-11 self-start rounded-xl border border-[var(--fai-line)] px-3 text-sm font-bold text-[var(--fai-accent)] hover:bg-[var(--fai-accent-soft)]'>Re-upload</button>
                 </div>
 
                 {/* Score */}
@@ -212,7 +212,7 @@ function Scorer({ setUser }) {
 
 
 
-            </section>
+            </main>
 
         </div>
     )
@@ -222,7 +222,7 @@ function Scorer({ setUser }) {
             <ToolHeader title="Resume Analysis" />
 
 
-            <section className='flex justify-center px-4 py-7 sm:py-12'>
+            <main className='flex justify-center px-4 py-7 sm:py-12'>
 
                 <motion.div
                     initial={{ y: 60, opacity: 0 }}
@@ -283,7 +283,7 @@ function Scorer({ setUser }) {
 
 
                 </motion.div>
-            </section>
+            </main>
 
 
 

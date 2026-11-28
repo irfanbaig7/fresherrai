@@ -190,7 +190,7 @@ function Step3report({ report, setUser }) {
 
 
           <div className='mt-8'>
-             <h3 className="text-xl font-bold text-black mb-5">
+             <h3 className="mb-5 text-xl font-bold text-[var(--fai-ink)]">
                 Question Wise Analysis
               </h3>
 

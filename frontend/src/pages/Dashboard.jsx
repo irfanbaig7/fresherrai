@@ -128,9 +128,12 @@ function Dashboard({ user, setUser }) {
                             <div className="workspace-panel-heading"><h2 id="workspace-tools">Preparation tools</h2></div>
                             <ul className="workspace-tools">
                                 {preparationTools.map(({ title, detail, to, icon: Icon, tone }) => (
-                                    <li key={to} className="workspace-tool-intro">
-                                        <span className={`workspace-tile tone-${tone}`} aria-hidden><Icon /></span>
-                                        <span className="workspace-row-copy"><strong>{title}</strong><span>{detail}</span></span>
+                                    <li key={to}>
+                                        <Link to={to} className="workspace-row workspace-tool-link">
+                                            <span className={`workspace-tile tone-${tone}`} aria-hidden><Icon /></span>
+                                            <span className="workspace-row-copy"><strong>{title}</strong><span>{detail}</span></span>
+                                            <FiArrowRight className="workspace-tool-arrow" aria-hidden />
+                                        </Link>
                                     </li>
                                 ))}
                             </ul>

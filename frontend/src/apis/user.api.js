@@ -2,7 +2,7 @@ import api from "../utils/axios"
 
 export const getCurrentUser = async () => {
     try {
-        const response = await api.get("/api/me")
+        const response = await api.get("/api/me", { timeout: 8000 })
         return response.data
     } catch (error) {
         if (error.response?.status === 401) return null

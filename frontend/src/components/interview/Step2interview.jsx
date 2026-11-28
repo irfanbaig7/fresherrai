@@ -282,7 +282,20 @@ const navigate = useNavigate()
         className='mx-auto w-full max-w-5xl bg-[#0E1016] border border-white/10 rounded-2xl sm:rounded-[24px] overflow-hidden shadow-[0_0_60px_rgba(255,255,255,.03)] grid lg:grid-cols-[minmax(0,36%)_minmax(0,64%)]'>
         {/* left */}
 
-        <div className='flex flex-col border-b lg:border-b-0 lg:border-r border-white/8 p-4 sm:p-5 gap-3'>
+        <div className='flex flex-col border-t lg:border-t-0 lg:border-r border-white/8 p-4 sm:p-5 gap-3'>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" aria-label="Microphone" aria-pressed={micOn} onClick={toggleMic}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/20 px-3 text-sm text-white hover:bg-white/10 aria-pressed:bg-white/15">
+              {showMicon ? <FiMic aria-hidden /> : <FiMicOff aria-hidden />} Microphone
+            </button>
+            <button type="button" aria-label="Camera" aria-pressed={cameraOn} onClick={toggleCamera}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/20 px-3 text-sm text-white hover:bg-white/10 aria-pressed:bg-white/15">
+              {cameraOn ? <FiCamera aria-hidden /> : <FiCameraOff aria-hidden />} Camera
+            </button>
+          </div>
+          {micOn && isAIPlaying && <p className="text-xs text-amber-200">Microphone paused while the interviewer speaks.</p>}
+          {mediaError && <p role="status" className="text-sm text-amber-200">{mediaError}</p>}
 
           {/* Ai Video */}
           <div className='relative rounded-xl overflow-hidden bg-black aspect-video'>
@@ -355,67 +368,10 @@ const navigate = useNavigate()
           </div>
 
 
-          <div className='flex flex-col items-center gap-1.5 pt-1'>
-            <div className='flex items-center justify-center gap-3'>
-              <motion.button
-              type="button"
-              aria-label="Microphone"
-              aria-pressed={micOn}
-              onClick={toggleMic} 
-              whileHover={{ scale: 1.08 }} 
-              whileTap={{ scale: 0.93 }}
-              className={`w-10 h-10 rounded-xl flex items-center justify-center border transition-all ${
-                  showMicon ? "bg-white/10 border-white/15 text-white" : "bg-red-500/20 border-red-500/30 text-red-400"
-                }`}>
-                  {showMicon ? <FiMic size={15}/> : <FiMicOff size={15}/>}
-
-              </motion.button>
-
-              <motion.button 
-              type="button"
-              aria-label="Camera"
-              aria-pressed={cameraOn}
-              whileHover={{ scale: 1.08 }} 
-              whileTap={{ scale: 0.93 }}
-              onClick={toggleCamera}
-              className={`w-10 h-10 rounded-xl flex items-center justify-center border transition-all ${
-                  cameraOn ? "bg-white/10 border-white/15 text-white" : "bg-white/5 border-white/10 text-white/45 hover:text-white/70"
-                }`}>
-                  {cameraOn ? <FiCamera size={15}/> : <FiCameraOff size={15}/>}
-                
-
-              </motion.button>
-
-              <motion.button 
-              type="button"
-              aria-label="Open code editor"
-              whileHover={{ scale: 1.08 }} 
-              whileTap={{ scale: 0.93 }}
-              onClick={()=>setCodeOpen(true)}
-              className="w-10 h-10 rounded-xl flex items-center justify-center border bg-white/5 border-white/10 text-white/45 hover:text-white/70 hover:border-white/20 transition-all">
-
-                <FiCode size={15}/>
-                
-              </motion.button>
-
-
-            </div>
-
-            <div className='min-h-[14px] flex items-center justify-center'>
-              {micOn && isAIPlaying && (
-                <span className="text-[10px] text-red-400/80">Mic paused — AI is speaking</span>)}
-            </div>
-
-            <span className="text-[10px] text-white/35 text-center">
-              Coding question? Use <FiCode size={9} className="inline -mt-0.5" /> to write &amp; add code
-            </span>
-
-          </div>
-
         </div>
         {/* right */}
 
-        <div className='flex flex-col p-4 sm:p-6'>
+        <div className='order-first flex min-w-0 flex-col p-4 sm:p-6 lg:order-none'>
 
 
           <div className='flex items-start justify-between mb-4'>
@@ -424,7 +380,7 @@ const navigate = useNavigate()
               <h2 className='text-base sm:text-lg font-semibold text-white'>
                 AI Interview
               </h2>
-              <div className='flex items-center gap-2 text-zinc-500 text-xs mt-0.5'>
+              <div className='flex items-center gap-2 text-zinc-300 text-xs mt-0.5'>
                 <FiClock size={11}/>
                 <span>{question.difficulty}</span>
 
@@ -447,7 +403,7 @@ const navigate = useNavigate()
               <div className='w-8 h-8 rounded-lg bg-white text-black flex items-center justify-center shrink-0'>
                 <FiMessageSquare size={14}/>
               </div>
-              <p className='text-xs text-zinc-500'>Question {currentIndex + 1}</p>
+              <p className='text-xs text-zinc-300'>Question {currentIndex + 1}</p>
             </div>
             <p className='relative text-white text-sm sm:text-base leading-7'>
               {question.question}</p>
@@ -455,7 +411,7 @@ const navigate = useNavigate()
           </motion.div>
 
           <div className='mb-3'>
-            <div className='flex justify-between text-[10px] text-white/35 mb-1'>
+            <div className='flex justify-between text-xs text-zinc-300 mb-1'>
             <span>Progress</span>
             <span>{currentIndex+1}/{interviewData.totalQuestions}</span>
             </div>
@@ -464,14 +420,22 @@ const navigate = useNavigate()
           </div>
 
           <div className='flex-1 flex flex-col min-h-0'>
-            <label className='text-xs font-medium text-zinc-400 mb-1.5'>Your Answer</label>
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <label htmlFor="interview-answer" className="text-sm font-medium text-zinc-300">Your answer</label>
+              <button type="button" aria-haspopup="dialog" onClick={() => setCodeOpen(true)} disabled={loading || Boolean(nextResult)}
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/20 px-3 text-sm text-white hover:bg-white/10 disabled:opacity-50">
+                <FiCode aria-hidden /> Open code editor
+              </button>
+            </div>
             <textarea
+            id="interview-answer"
+            readOnly={loading || Boolean(nextResult)}
             onChange={(e)=>setAnswer(e.target.value)}
             value={answer}
             rows={5}
             onKeyDown={(e) => { if (e.ctrlKey && e.key === "Enter") { e.preventDefault(); submit(); } }}
             placeholder='Write your answer here… or speak if mic is on'
-             className='flex-1 w-full rounded-xl bg-[#17181E] border border-white/8 p-4 text-sm text-white outline-none resize-none focus:border-white/25 transition placeholder-white/20'/>
+             className='flex-1 w-full rounded-xl bg-[#17181E] border border-white/8 p-4 text-sm text-white outline-none resize-none focus:border-white/25 transition placeholder:text-zinc-400'/>
           </div>
 
           <div className='mt-3 min-h-[0px]'>
@@ -490,7 +454,6 @@ const navigate = useNavigate()
           </div>
 
 
-          {mediaError && <p role="status" className="mt-3 text-sm text-amber-200">{mediaError}</p>}
           {submitError && <p role="alert" className="mt-3 text-sm text-red-300">{submitError}</p>}
           <div className='flex items-center justify-between mt-4 pt-3 border-t border-white/8'>
           <span className='text-xs text-zinc-400 hidden sm:block'>

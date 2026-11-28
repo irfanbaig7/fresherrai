@@ -1,6 +1,5 @@
+import "dotenv/config"
 import express from "express"
-import dotenv from "dotenv"
-dotenv.config()
 import proxy from "express-http-proxy"
 import cors from "cors"
 import morgan from "morgan"

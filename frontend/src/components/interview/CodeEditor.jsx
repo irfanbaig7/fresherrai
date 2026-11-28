@@ -1,7 +1,7 @@
-import { useState } from 'react'
-import { AnimatePresence, motion } from "motion/react"
+import { useEffect, useRef, useState } from 'react'
 import { FiTerminal, FiX } from 'react-icons/fi'
 import Editor from '@monaco-editor/react'
+
 const LANG_OPTIONS = ["javascript", "python", "java", "cpp"];
 
 const DEFAULT_CODE = {
@@ -27,94 +27,62 @@ int main() {
     return 0;
 }`,
 };
-function CodeEditor({ onClose, onSubmitCode }) {
-   const [lang ,setLang] = useState("javascript")
-   const [code, setCode] = useState(DEFAULT_CODE["javascript"]);
+
+export default function CodeEditor({ onClose, onSubmitCode }) {
+  const dialogRef = useRef(null)
+  const [language, setLanguage] = useState('javascript')
+  const [drafts, setDrafts] = useState(DEFAULT_CODE)
+  const [plainText, setPlainText] = useState(false)
+  const code = drafts[language]
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
+
+  function updateCode(value) {
+    setDrafts(current => ({ ...current, [language]: value ?? '' }))
+  }
+
   return (
-    
-      <>
-      <AnimatePresence>
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={onClose}
-          className='fixed inset-0 z-50 bg-black/50 backdrop-blur-sm' />
-
-        <motion.div
-          initial={{ opacity: 0, scale: 0.96, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.96, y: 20 }}
-          transition={{ duration: 0.25 }}
-          className='fixed inset-x-3 top-4 bottom-4 sm:inset-x-6 sm:top-6 sm:bottom-6 md:inset-x-10 md:top-8 md:bottom-8 z-50 flex flex-col overflow-hidden rounded-2xl bg-[#0E1016] border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.5)]'>
-
-            <div className='absolute inset-0 bg-gradient-to-br from-white/[0.04] via-transparent to-transparent pointer-events-none'/>
-
-            <div className='relative flex items-center justify-between px-4 sm:px-5 py-3 border-b border-white/8'>
-            <div className='flex items-center gap-3'>
-              <FiTerminal className='text-white/50' size={15} />
-              <span className='text-sm font-semibold text-white'>Code Editor</span>
-
-            
-            </div>
-
-            <div className='flex items-center gap-1.5 mx-auto'>
-              {LANG_OPTIONS.map((l)=>(
-                <button key={l} onClick={()=>{
-                  setLang(l);
-                  setCode(DEFAULT_CODE[l])}}
-                 className={`text-xs px-2.5 py-1 rounded-lg capitalize transition-all ${
-                      lang === l
-                        ? "bg-white text-[#0A0A0A] font-semibold"
-                        : "text-white/40 hover:text-white/70 hover:bg-white/8"
-                    }`}>
-                      {l}
-
-                </button>
-              ))}
-
-            </div>
-
-            <button onClick={onClose} className='text-white/35 hover:text-white transition-colors'>
-            <FiX size={18}/>
+    <dialog ref={dialogRef} aria-labelledby="code-editor-title"
+      onCancel={event => { event.preventDefault(); onClose() }}
+      className="m-auto h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-5xl overflow-hidden rounded-2xl border border-white/15 bg-[#0E1016] text-white backdrop:bg-black/70">
+      <div className="flex h-full flex-col">
+        <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-white/15 p-3">
+          <h2 id="code-editor-title" className="mr-auto inline-flex items-center gap-2 text-sm font-semibold">
+            <FiTerminal aria-hidden /> Code editor
+          </h2>
+          <button type="button" onClick={onClose} aria-label="Close code editor"
+            className="grid size-11 place-items-center rounded-lg hover:bg-white/10">
+            <FiX size={18} aria-hidden />
+          </button>
+          <div className="flex w-full flex-wrap items-center gap-2">
+            <select value={language} onChange={event => setLanguage(event.target.value)} aria-label="Code language"
+              className="min-h-11 rounded-lg border border-white/25 bg-[#17181E] px-3 text-sm capitalize">
+              {LANG_OPTIONS.map(lang => <option key={lang} value={lang}>{lang}</option>)}
+            </select>
+            <button type="button" aria-pressed={plainText} onClick={() => setPlainText(value => !value)}
+              className="min-h-11 rounded-lg border border-white/25 px-3 text-sm hover:bg-white/10 aria-pressed:bg-white/20">
+              Plain text
             </button>
-            </div>
-
-            <div className='relative flex-1 min-h-0'>
-              <Editor
-               height="100%"
-                language={lang}
-                value={code}
-                onChange={(v) => setCode(v || "")}
-                theme="vs-dark"
-                options={{
-                  fontSize: 13,
-                  minimap: { enabled: false },
-                  lineNumbers: "on",
-                  scrollBeyondLastLine: false,
-                  wordWrap: "on",
-                  padding: { top: 12 },
-                  fontFamily: "'Fira Code', 'Cascadia Code', monospace",
-                  fontLigatures: true,
-                  renderLineHighlight: "line",
-                  cursorBlinking: "smooth" }}/>
-
-            </div>
-
-            <div className='relative border-t border-white/8 px-4 py-3 flex justify-end'>
-            <button onClick={()=>onSubmitCode?.(code)} className='flex items-center gap-1.5 text-xs px-4 py-2 rounded-lg bg-white text-[#0A0A0A] font-semibold hover:bg-white/90 transition-all'>Add To Answer</button>
-            </div>
-
-        </motion.div>
-
-
-
-
-</AnimatePresence>
-      </>
-
-
+          </div>
+        </header>
+        <div className="min-h-0 flex-1">
+          {plainText
+            ? <textarea aria-label="Code" value={code} onChange={event => updateCode(event.target.value)}
+                spellCheck={false} className="h-full w-full resize-none bg-[#17181E] p-4 font-mono text-sm" />
+            : <Editor height="100%" path={language} language={language} value={code} onChange={updateCode} theme="vs-dark"
+                options={{ ariaLabel: 'Code', fontSize: 13, minimap: { enabled: false }, scrollBeyondLastLine: false, wordWrap: 'on' }} />}
+        </div>
+        <footer className="flex justify-end border-t border-white/15 p-3">
+          <button type="button" onClick={() => onSubmitCode(code)} disabled={!code.trim()}
+            className="min-h-11 rounded-lg bg-white px-4 text-sm font-semibold text-[#0A0A0A] disabled:opacity-50">
+            Add to answer
+          </button>
+        </footer>
+      </div>
+    </dialog>
   )
 }
-
-export default CodeEditor

@@ -2,9 +2,8 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
 import { Link, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import Home from './pages/Home'
 import { getCurrentUser } from './apis/user.api'
-import { getResume } from './apis/resume.api'
 import { useDispatch } from 'react-redux'
-import { setResume } from './redux/resumeSlice'
+import { loadResume, setResume } from './redux/resumeSlice'
 
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Scorer = lazy(() => import('./pages/Scorer'))
@@ -57,12 +56,8 @@ function App() {
     dispatch(setResume(null))
     if (!userId) return
 
-    let active = true
-    getResume().then((result) => {
-      if (active) dispatch(setResume(result?.data ?? null))
-    })
-
-    return () => { active = false }
+    const request = dispatch(loadResume())
+    return () => { request.abort() }
   }, [dispatch, userId])
 
 

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { FiArrowRight, FiCopy, FiMessageSquare, FiTarget } from 'react-icons/fi'
 import { useSelector } from 'react-redux'
 import ToolHeader from '../components/ToolHeader'
+import SavedResumeStatus from '../components/SavedResumeStatus'
 import api from '../utils/axios'
 
 const COST = 10
@@ -97,7 +98,7 @@ export default function CareerCoach({ mode, user, setUser }) {
     const tool = tools[mode]
     const Icon = tool.icon
     const jobMatch = mode === 'job-match'
-    const { resume } = useSelector(state => state.resume)
+    const { resume, status } = useSelector(state => state.resume)
     const [values, setValues] = useState({})
     const [useSavedResume, setUseSavedResume] = useState(false)
     const [result, setResult] = useState(null)
@@ -151,7 +152,9 @@ export default function CareerCoach({ mode, user, setUser }) {
                                 {resume ? <label className="flex min-h-11 items-center gap-3 font-semibold">
                                     <input type="checkbox" checked={saved} onChange={event => setUseSavedResume(event.target.checked)} className="size-5 accent-[var(--fai-accent)]" />
                                     Use my analyzed resume
-                                </label> : <p className="py-1 text-sm text-[var(--fai-muted)]">Paste your experience below or <Link to="/scorer" className="font-bold text-[var(--fai-accent)] underline">analyze your resume first</Link>.</p>}
+                                </label> : <p className="py-1 text-sm text-[var(--fai-muted)]">
+                                    {status === 'ready' ? <>Paste your experience below or <Link to="/scorer" className="font-bold text-[var(--fai-accent)] underline">analyze your resume first</Link>.</> : <SavedResumeStatus />}
+                                </p>}
                             </div>}
                             {fields.map(({ name, label, hint, min, max, rows }) => (
                                 <div key={name}>

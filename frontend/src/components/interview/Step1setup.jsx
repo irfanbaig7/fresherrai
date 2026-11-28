@@ -5,6 +5,7 @@ import { FiArrowLeft, FiArrowRight, FiCheckCircle, FiClock, FiCode, FiFileText, 
 import { startInterview } from '../../apis/interview.api'
 import { setResume } from '../../redux/resumeSlice'
 import api from '../../utils/axios'
+import SavedResumeStatus from '../SavedResumeStatus'
 
 const interviewTypes = [
     { id: 'technical', name: 'Technical', detail: 'Role-specific knowledge and problem solving', icon: FiCode },
@@ -141,6 +142,7 @@ function Step1setup({ user, setUser }) {
                             {useResume && (
                                 <div className="mt-3 space-y-3 border-t border-[var(--fai-line)] pt-3">
                                     {resume && !file && <p role="status" className="flex items-center gap-2 text-sm font-medium text-[var(--fai-accent)]"><FiCheckCircle aria-hidden /> Resume Ready</p>}
+                                    {!resume && <p className="empty:hidden text-sm text-[var(--fai-muted)]"><SavedResumeStatus /></p>}
                                     <div className="flex flex-wrap items-center gap-2">
                                         <input id="interview-pdf" ref={fileInput} type="file" accept=".pdf,application/pdf" className="sr-only"
                                             disabled={busy} onChange={chooseFile} />

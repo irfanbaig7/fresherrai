@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useSelector } from 'react-redux'
 import { FiArrowRight, FiClock, FiFileText, FiMap, FiSend, FiX } from 'react-icons/fi'
 import ToolHeader from '../components/ToolHeader'
+import SavedResumeStatus from '../components/SavedResumeStatus'
 import RoadmapResult from '../components/roadmap/RoadmapResult'
 import api from '../utils/axios'
 
@@ -10,7 +11,7 @@ const packages = ['10 LPA', '15 LPA', '20 LPA', '30 LPA', '40 LPA']
 const suggestedRoles = ['Frontend Developer', 'Backend Engineer', 'ML Engineer']
 
 export default function Roadmap({ user, setUser }) {
-    const { resume } = useSelector((state) => state.resume)
+    const { resume, status } = useSelector((state) => state.resume)
     const [role, setRole] = useState('')
     const [targetPackage, setTargetPackage] = useState(packages[2])
     const [useResume, setUseResume] = useState(false)
@@ -142,7 +143,9 @@ export default function Roadmap({ user, setUser }) {
                                     onChange={(event) => setUseResume(event.target.checked)} className="size-5 shrink-0 accent-[var(--fai-accent)]" />
                             </label>
                             <p className="text-xs text-[var(--fai-muted)]">
-                                {resume ? 'Use your existing skills and experience to tailor the plan.' : <>No analyzed resume yet. <Link to="/scorer" className="font-bold text-[var(--fai-accent)] underline">Analyze a resume</Link></>}
+                                {resume ? 'Use your existing skills and experience to tailor the plan.' : status === 'ready'
+                                    ? <>No analyzed resume yet. <Link to="/scorer" className="font-bold text-[var(--fai-accent)] underline">Analyze a resume</Link></>
+                                    : <SavedResumeStatus />}
                             </p>
                         </div>
 

@@ -6,6 +6,16 @@ import { app } from "../configs/firebase.js";
 import User from "../model/user.model.js";
 import  redis from "../../../shared/redis/redis.js";
 
+export async function currentSession(req, res) {
+    try {
+        const user = await User.findById(req.headers["x-user-id"]).select("name email interviewCoin").lean();
+        const session = user && { userId: String(user._id), name: user.name, email: user.email, interviewCoin: user.interviewCoin };
+        return res.set("Cache-Control", "no-store").json({ success: true, user: session });
+    } catch {
+        return res.status(503).json({ message: "Your account could not be loaded. Try again." });
+    }
+}
+
 export const login = async (req, res) => {
 
   try {

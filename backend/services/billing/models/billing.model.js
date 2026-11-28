@@ -28,6 +28,8 @@ const billingSchema = new mongoose.Schema({
     },
 },{timestamps:true})
 
+billingSchema.index({ userId: 1, _id: -1 });
+billingSchema.index({ razorpayOrderId: 1 });
 
 const Billing = mongoose.model("Billing",billingSchema)
 

@@ -37,6 +37,7 @@ const plan = [
 function Billing({ user, setUser }) {
     const [paymentMessage, setPaymentMessage] = useState('')
     const [recovering, setRecovering] = useState(false)
+    const [recoveryCursor, setRecoveryCursor] = useState(null)
     const [checkingOut, setCheckingOut] = useState(false)
 
     const navigate = useNavigate()
@@ -45,12 +46,17 @@ function Billing({ user, setUser }) {
     }
 
     const recoverPayment = async () => {
+        if (recovering || checkingOut) return
         setRecovering(true)
         setPaymentMessage('')
         try {
-            const { data } = await api.post("/api/billing/recover")
+            const { data } = await api.post("/api/billing/recover", recoveryCursor ? { cursor: recoveryCursor } : {})
             updateBalance(data)
-            setPaymentMessage(data.credited ? 'Payment recovered and coins added.' : 'Payment already credited.')
+            setRecoveryCursor(data.nextCursor ?? null)
+            if (data.credited) setPaymentMessage('Payment recovered and coins added.')
+            else if (data.found) setPaymentMessage('Payment already credited. Your balance is up to date.')
+            else if (data.nextCursor) setPaymentMessage('No captured payment in this batch. You can check older orders.')
+            else setPaymentMessage('No captured payment is waiting for coins. Your balance is up to date.')
         } catch (error) {
             setPaymentMessage(error.response?.data?.message ?? 'Could not recover the payment. Try again.')
         } finally {
@@ -66,6 +72,7 @@ function Billing({ user, setUser }) {
             return
         }
         setCheckingOut(true)
+        setRecoveryCursor(null)
         setPaymentMessage('')
         let verifying = false
         try {
@@ -160,7 +167,7 @@ function Billing({ user, setUser }) {
                 <div className="mt-6 text-center">
                     <button type="button" onClick={recoverPayment} disabled={recovering || checkingOut}
                         className="min-h-11 rounded-xl border border-[var(--fai-line)] bg-[var(--fai-surface)] px-4 py-2 text-sm font-bold text-[var(--fai-accent)] hover:bg-[var(--fai-accent-soft)] disabled:opacity-50">
-                        {recovering ? 'Checking payment…' : 'Recover payment'}
+                        {recovering ? 'Checking payment…' : recoveryCursor ? 'Check older payments' : 'Recover payment'}
                     </button>
                     {paymentMessage && <p role="status" className="mt-3 text-sm">{paymentMessage}</p>}
                 </div>

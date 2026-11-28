@@ -6,16 +6,40 @@ import Billing from "../models/billing.model.js";
 const PLANS = {
     starter: { amount: 199, interviewCoins: 300 },
 };
+const RECOVERY_PAGE_SIZE = 5;
+const HEX_SIGNATURE = /^[a-f0-9]{64}$/i;
+const OBJECT_ID = /^[a-f0-9]{24}$/i;
+
+class PaymentStateError extends Error {
+    constructor(status, message) {
+        super(message);
+        this.status = status;
+    }
+}
+
+function usersCollection() {
+    return Billing.db.useDb(process.env.AUTH_DB_NAME || "user", { useCache: true }).collection("users");
+}
+
+function signatureMatches(body, signature, secret) {
+    if (typeof signature !== "string" || !HEX_SIGNATURE.test(signature) || !secret) return false;
+    const expected = createHmac("sha256", secret).update(body).digest();
+    return timingSafeEqual(expected, Buffer.from(signature, "hex"));
+}
 
 export async function requireBillingSession(req, res, next) {
     const sessionId = req.headers.cookie?.match(/(?:^|;\s*)session=([a-f0-9-]{36})(?:;|$)/i)?.[1];
     if (!sessionId) return res.status(401).json({ message: "Sign in to manage payments" });
 
     const key = `session:${sessionId}`;
-    const session = JSON.parse(await redis.get(key));
-    if (!session?.userId) return res.status(401).json({ message: "Your session has expired" });
-
-    req.billingSession = { key, userId: session.userId };
+    if (redis.status !== "ready") return res.status(503).json({ message: "Billing is temporarily unavailable." });
+    try {
+        const session = JSON.parse(await redis.get(key));
+        if (!OBJECT_ID.test(session?.userId ?? "")) return res.status(401).json({ message: "Your session has expired" });
+        req.billingSession = { key, userId: session.userId };
+    } catch {
+        return res.status(503).json({ message: "Billing is temporarily unavailable." });
+    }
     next();
 }
 
@@ -23,6 +47,9 @@ export async function createOrder(req, res) {
     const { planId } = req.body ?? {};
     const plan = typeof planId === "string" && Object.hasOwn(PLANS, planId) ? PLANS[planId] : null;
     if (!plan) return res.status(400).json({ message: "Invalid plan" });
+    if (process.env.RAZORPAY_KEY_ID?.startsWith("rzp_live_") && !process.env.RAZORPAY_WEBHOOK_SECRET?.trim()) {
+        return res.status(503).json({ message: "Coin purchases are temporarily unavailable." });
+    }
 
     try {
         const order = await razorpay.orders.create({
@@ -54,18 +81,18 @@ async function syncSessionBalance(session, interviewCoin) {
     }
 }
 
-async function creditCapturedPayment(payment, captured, billingSession, res) {
-    if (captured.order_id !== payment.razorpayOrderId ||
+async function creditCapturedPayment(payment, captured) {
+    if (typeof captured.id !== "string" || captured.order_id !== payment.razorpayOrderId ||
         captured.amount !== payment.amount * 100 || captured.currency !== "INR") {
-        return res.status(422).json({ message: "Razorpay payment does not match this order" });
+        throw new PaymentStateError(422, "Razorpay payment does not match this order");
     }
     if (captured.status !== "captured") {
-        return res.status(409).json({ message: "Payment is not captured yet. Use Recover payment to check again." });
+        throw new PaymentStateError(409, "Payment is not captured yet. Use Recover payment to check again.");
     }
 
     // Both databases share the same MongoDB client so the order marker and credit commit together.
-    const users = Billing.db.useDb(process.env.AUTH_DB_NAME || "user", { useCache: true }).collection("users");
-    const result = await Billing.db.transaction(async (session) => {
+    const users = usersCollection();
+    return Billing.db.transaction(async (session) => {
         const order = await Billing.updateOne(
             { _id: payment._id, userId: payment.userId, coinsCreditedAt: null },
             { $set: { status: "paid", razorpayPaymentId: captured.id, coinsCreditedAt: new Date() } },
@@ -84,8 +111,6 @@ async function creditCapturedPayment(payment, captured, billingSession, res) {
         return { credited, interviewCoin: user.interviewCoin };
     });
 
-    await syncSessionBalance(billingSession, result.interviewCoin);
-    return res.json({ success: true, ...result });
 }
 
 export async function verifyPayment(req, res) {
@@ -95,7 +120,7 @@ export async function verifyPayment(req, res) {
         razorpay_signature: signature,
     } = req.body ?? {};
     if (typeof orderId !== "string" || typeof paymentId !== "string" ||
-        typeof signature !== "string" || !/^[a-f0-9]{64}$/i.test(signature)) {
+        typeof signature !== "string" || !HEX_SIGNATURE.test(signature)) {
         return res.status(400).json({ message: "Checkout did not return valid payment details" });
     }
 
@@ -104,9 +129,7 @@ export async function verifyPayment(req, res) {
         const payment = await Billing.findOne({ razorpayOrderId: orderId, userId: billingSession.userId });
         if (!payment) return res.status(404).json({ message: "Payment not found" });
 
-        const expected = createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
-            .update(`${payment.razorpayOrderId}|${paymentId}`).digest();
-        if (!timingSafeEqual(expected, Buffer.from(signature, "hex"))) {
+        if (!signatureMatches(`${payment.razorpayOrderId}|${paymentId}`, signature, process.env.RAZORPAY_KEY_SECRET)) {
             return res.status(400).json({ message: "Razorpay payment signature did not match" });
         }
 
@@ -116,30 +139,78 @@ export async function verifyPayment(req, res) {
             { $set: { razorpayPaymentId: paymentId, razorpaySignature: signature } },
         );
         const captured = await razorpay.payments.fetch(paymentId);
-        return await creditCapturedPayment(payment, captured, billingSession, res);
+        const result = await creditCapturedPayment(payment, captured);
+        await syncSessionBalance(billingSession, result.interviewCoin);
+        return res.json({ success: true, ...result });
     } catch (error) {
+        if (error instanceof PaymentStateError) return res.status(error.status).json({ message: error.message });
         console.error("Billing verification failed:", error.name);
         return res.status(503).json({ message: "Could not check or credit this payment. Use Recover payment to retry." });
     }
 }
 
 export async function recoverPayments(req, res) {
+    const { cursor } = req.body ?? {};
+    if (cursor !== undefined && (typeof cursor !== "string" || !OBJECT_ID.test(cursor))) {
+        return res.status(400).json({ message: "Invalid payment recovery cursor." });
+    }
+
     try {
         const { billingSession } = req;
         const pendingOrders = await Billing.find({
             userId: billingSession.userId,
             razorpayOrderId: { $type: "string" },
             coinsCreditedAt: null,
-        }).sort({ createdAt: -1 }).limit(5);
+            ...(cursor && { _id: { $lt: cursor } }),
+        }).sort({ _id: -1 }).limit(RECOVERY_PAGE_SIZE + 1);
 
-        for (const order of pendingOrders) {
+        const page = pendingOrders.slice(0, RECOVERY_PAGE_SIZE);
+        const nextCursor = pendingOrders.length > page.length ? String(page.at(-1)._id) : null;
+        for (const order of page) {
             const { items } = await razorpay.orders.fetchPayments(order.razorpayOrderId);
             const captured = items.find((payment) => payment.status === "captured");
-            if (captured) return await creditCapturedPayment(order, captured, billingSession, res);
+            if (captured) {
+                const result = await creditCapturedPayment(order, captured);
+                await syncSessionBalance(billingSession, result.interviewCoin);
+                return res.json({ success: true, ...result, found: true, nextCursor: null });
+            }
         }
-        return res.status(404).json({ message: "No recent captured payment is waiting for coins." });
+
+        const userId = new Billing.db.base.Types.ObjectId(billingSession.userId);
+        const user = await usersCollection().findOne({ _id: userId }, { projection: { interviewCoin: 1 } });
+        if (!user) return res.status(401).json({ message: "Sign in again to continue." });
+        await syncSessionBalance(billingSession, user.interviewCoin);
+        return res.json({ success: true, credited: false, found: false, nextCursor, interviewCoin: user.interviewCoin });
     } catch (error) {
+        if (error instanceof PaymentStateError) return res.status(error.status).json({ message: error.message });
         console.error("Billing recovery failed:", error.name);
         return res.status(503).json({ message: "Could not recover the payment. Try again later." });
+    }
+}
+
+export async function paymentWebhook(req, res) {
+    const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+    if (!secret?.trim()) return res.sendStatus(503);
+    if (!Buffer.isBuffer(req.body)) return res.sendStatus(415);
+    if (!signatureMatches(req.body, req.get("x-razorpay-signature"), secret)) return res.sendStatus(400);
+
+    let event;
+    try {
+        event = JSON.parse(req.body);
+    } catch {
+        return res.sendStatus(400);
+    }
+    if (event?.event !== "payment.captured") return res.sendStatus(204);
+    const captured = event.payload?.payment?.entity;
+    if (typeof captured?.order_id !== "string") return res.sendStatus(400);
+
+    try {
+        const order = await Billing.findOne({ razorpayOrderId: captured.order_id });
+        if (!order) return res.sendStatus(204);
+        await creditCapturedPayment(order, captured);
+        return res.sendStatus(204);
+    } catch (error) {
+        console.error("Razorpay webhook reconciliation failed:", error.name);
+        return res.sendStatus(error instanceof PaymentStateError ? error.status : 503);
     }
 }

@@ -1,4 +1,5 @@
 import ToolHeader from '../components/ToolHeader'
+import SavedResumeStatus from '../components/SavedResumeStatus'
 import { motion } from "motion/react"
 import { useState } from 'react'
 import { FiAlertCircle, FiTrendingUp, FiUploadCloud, FiUser, FiZap } from 'react-icons/fi'
@@ -57,7 +58,17 @@ function Scorer({ setUser }) {
     const [error, setError] = useState('')
     const [replacing, setReplacing] = useState(false)
     const dispatch = useDispatch()
-    const { resume } = useSelector((state) => state.resume)
+    const { resume, status } = useSelector((state) => state.resume)
+
+    if (!resume && status !== 'ready') return (
+        <div className="fai-tool min-h-dvh">
+            <ToolHeader title="Resume Analysis" />
+            <main className="mx-auto max-w-xl px-4 py-7 sm:py-12">
+                <h1 className="text-xl font-extrabold">Resume Analysis</h1>
+                <p className="mt-2 text-sm text-[var(--fai-muted)]"><SavedResumeStatus /></p>
+            </main>
+        </div>
+    )
 
     const uploadResume = async () => {
         if (!file || loading) return

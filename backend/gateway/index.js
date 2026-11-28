@@ -7,6 +7,8 @@ import cookieParser from "cookie-parser"
 import { getCurrentUser } from "./controllers/user.controller.js"
 import { isAuth, optionalAuth } from "./middleware/isAuth.js"
 import { proxyWithHeaders } from "./utils/proxyWithHeaders.js"
+import { limitActions } from "./middleware/actionLimit.js"
+import redis from "../shared/redis/redis.js"
 const app = express()
 
 app.use(cors({
@@ -28,12 +30,26 @@ app.get("/" , (req,res)=>{
     res.send("Hello from Gateway")
 })
 
+app.get("/readyz", async (_req, res) => {
+    const upstreams = ["AUTH", "RESUME", "INTERVIEW", "ROADMAP", "BILLING"]
+    const checks = await Promise.allSettled(upstreams.map(async service => {
+        const url = new URL("/readyz", process.env[`${service}_SERVICE_URL`])
+        const response = await fetch(url, { signal: AbortSignal.timeout(1500) })
+        await response.body?.cancel()
+        return response.ok
+    }))
+    const ready = redis.status === "ready" && checks.every(result => result.status === "fulfilled" && result.value)
+    return res.status(ready ? 200 : 503).json({ ready })
+})
+
 
 app.use("/api/auth" , proxy(process.env.AUTH_SERVICE_URL))
-app.use("/api/resume" ,isAuth, proxyWithHeaders(process.env.RESUME_SERVICE_URL, { limit: "21mb" }))
-app.use("/api/interview",isAuth ,proxyWithHeaders(process.env.INTERVIEW_SERVICE_URL))
-app.use("/api/roadmap",isAuth ,proxyWithHeaders(process.env.ROADMAP_SERVICE_URL))
-app.use("/api/billing",isAuth ,proxyWithHeaders(process.env.BILLING_SERVICE_URL))
+const limitAiActions = limitActions("ai", 30, 3600)
+const limitBillingActions = limitActions("billing", 12, 900)
+app.use("/api/resume", isAuth, limitAiActions, proxyWithHeaders(process.env.RESUME_SERVICE_URL, { limit: "21mb" }))
+app.use("/api/interview", isAuth, limitAiActions, proxyWithHeaders(process.env.INTERVIEW_SERVICE_URL))
+app.use("/api/roadmap", isAuth, limitAiActions, proxyWithHeaders(process.env.ROADMAP_SERVICE_URL))
+app.use("/api/billing", isAuth, limitBillingActions, proxyWithHeaders(process.env.BILLING_SERVICE_URL))
 const proxyCurrentSession = proxy(process.env.AUTH_SERVICE_URL, { proxyReqPathResolver: () => "/current-session" })
 app.get("/api/me", optionalAuth, (req, res, next) =>
     req.user ? proxyCurrentSession(req, res, next) : getCurrentUser(req, res))

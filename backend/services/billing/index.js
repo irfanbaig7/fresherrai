@@ -3,8 +3,11 @@ import "dotenv/config"
 import { connectDB } from "./configs/db.js"
 import billingRouter from "./routes/billing.route.js"
 import { paymentWebhook } from "./controllers/billing.controller.js"
+import mongoose from "mongoose"
+import { serviceReadiness } from "../../shared/readiness.js"
 
 const app = express()
+app.get("/readyz", serviceReadiness(mongoose.connection))
 app.post("/webhook", express.raw({ type: "application/json", limit: "128kb" }), paymentWebhook)
 app.use(express.json())
 

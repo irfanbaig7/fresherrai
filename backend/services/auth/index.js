@@ -3,8 +3,11 @@ import "dotenv/config";
 import cookieParser from "cookie-parser";
 import { connectDb } from "./configs/db.js";
 import authRouter from "./routes/auth.route.js";
+import mongoose from "mongoose"
+import { serviceReadiness } from "../../shared/readiness.js"
 
 const app = express();
+app.get("/readyz", serviceReadiness(mongoose.connection))
 
 app.use(express.json());
 

@@ -47,9 +47,7 @@ export async function createOrder(req, res) {
     const { planId } = req.body ?? {};
     const plan = typeof planId === "string" && Object.hasOwn(PLANS, planId) ? PLANS[planId] : null;
     if (!plan) return res.status(400).json({ message: "Invalid plan" });
-    if (process.env.RAZORPAY_KEY_ID?.startsWith("rzp_live_") && !process.env.RAZORPAY_WEBHOOK_SECRET?.trim()) {
-        return res.status(503).json({ message: "Coin purchases are temporarily unavailable." });
-    }
+    if (!razorpay) return res.status(503).json({ message: "Demo checkout is temporarily unavailable." });
 
     try {
         const order = await razorpay.orders.create({
@@ -114,6 +112,7 @@ async function creditCapturedPayment(payment, captured) {
 }
 
 export async function verifyPayment(req, res) {
+    if (!razorpay) return res.status(503).json({ message: "Demo checkout is temporarily unavailable." });
     const {
         razorpay_order_id: orderId,
         razorpay_payment_id: paymentId,
@@ -150,6 +149,7 @@ export async function verifyPayment(req, res) {
 }
 
 export async function recoverPayments(req, res) {
+    if (!razorpay) return res.status(503).json({ message: "Demo checkout is temporarily unavailable." });
     const { cursor } = req.body ?? {};
     if (cursor !== undefined && (typeof cursor !== "string" || !OBJECT_ID.test(cursor))) {
         return res.status(400).json({ message: "Invalid payment recovery cursor." });
@@ -190,7 +190,7 @@ export async function recoverPayments(req, res) {
 
 export async function paymentWebhook(req, res) {
     const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
-    if (!secret?.trim()) return res.sendStatus(503);
+    if (!razorpay || !secret?.trim()) return res.sendStatus(503);
     if (!Buffer.isBuffer(req.body)) return res.sendStatus(415);
     if (!signatureMatches(req.body, req.get("x-razorpay-signature"), secret)) return res.sendStatus(400);
 

@@ -3,8 +3,11 @@ import "dotenv/config"
 import { requireSession } from "../../shared/requireSession.js"
 import { connectDB } from "./configs/db.js"
 import roadmapRouter from "./routes/roadmap.route.js"
+import mongoose from "mongoose"
+import { serviceReadiness } from "../../shared/readiness.js"
 
 const app = express()
+app.get("/readyz", serviceReadiness(mongoose.connection))
 app.use(express.json())
 
 const PORT = process.env.PORT || 6004

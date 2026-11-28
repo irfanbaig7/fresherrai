@@ -3,8 +3,11 @@ import "dotenv/config"
 import { requireSession } from "../../shared/requireSession.js"
 import { connectDB } from "./config/db.js"
 import interviewRouter from "./routes/interview.route.js"
+import mongoose from "mongoose"
+import { serviceReadiness } from "../../shared/readiness.js"
 
 const app = express()
+app.get("/readyz", serviceReadiness(mongoose.connection))
 
 app.use(express.json())
 

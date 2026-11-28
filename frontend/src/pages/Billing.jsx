@@ -22,9 +22,9 @@ const plan = [
     },
     {
         title: "Starter",
-        price: "199",
+        price: "Demo",
         coins: 300,
-        button: "Buy Now",
+        button: "Open demo checkout",
         popular: true,
         disabled: false,
         features: [
@@ -67,8 +67,8 @@ function Billing({ user, setUser }) {
     const handlePayment = async (plan) => {
         if (plan.disabled || checkingOut || recovering) return
         const key = import.meta.env.VITE_RAZORPAY_KEY_ID
-        if (!key || typeof window.Razorpay !== 'function') {
-            setPaymentMessage('Checkout is unavailable. Refresh the page and try again.')
+        if (!key?.startsWith('rzp_test_') || typeof window.Razorpay !== 'function') {
+            setPaymentMessage('Demo checkout is unavailable. Refresh the page and try again.')
             return
         }
         setCheckingOut(true)
@@ -83,8 +83,8 @@ function Billing({ user, setUser }) {
                 key,
                 amount: result.data.order.amount,
                 currency: result.data.order.currency,
-                name: "FresherAI",
-                description: `${plan.title} - ${plan.coins} Interview Coins`,
+                name: "FresherAI Demo",
+                description: `${plan.coins} test coins · no real charge`,
                 order_id: result.data.order.id,
 
                 handler: async function (response) {
@@ -139,6 +139,9 @@ function Billing({ user, setUser }) {
                     <h1 className="text-[clamp(1.85rem,3.3vw,2.65rem)] font-extrabold">Interview Coins</h1>
                     <p className="mt-2 text-sm text-[var(--fai-muted)]">
                         Use coins for resume tools, interviews, learning roadmaps, job matching, and answer coaching.
+                    </p>
+                    <p className="mt-2 text-sm font-semibold text-[var(--fai-accent)]">
+                        Demo checkout uses Razorpay Test Mode. No real money is charged.
                     </p>
                     <p className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[var(--fai-accent-soft)] px-3 py-2 text-sm font-extrabold text-[var(--fai-accent)]">
                         <GiTwoCoins aria-hidden /> {user?.interviewCoin ?? '—'} coins available

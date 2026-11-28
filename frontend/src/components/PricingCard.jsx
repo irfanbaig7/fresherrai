@@ -10,7 +10,6 @@ export default function PricingCard({ title, price, coins, button, features, pop
             </div>
             <div className="mt-3 flex flex-wrap items-baseline gap-1.5">
                 <span className="text-[clamp(2rem,5vw,3rem)] font-extrabold leading-none tracking-tight">{price}</span>
-                {price !== 'Free' && <span className="text-sm font-semibold text-[var(--fai-muted)]">INR</span>}
             </div>
             <p className="mt-4 flex items-center gap-2 rounded-xl bg-[var(--fai-accent-soft)] p-3 text-sm font-extrabold text-[var(--fai-accent)]">
                 <GiTwoCoins aria-hidden /> {coins} Interview Coins

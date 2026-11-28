@@ -88,7 +88,7 @@ function Dashboard({ user, setUser }) {
                     </dl>
 
                     <div className="workspace-columns">
-                        <section className="workspace-panel" aria-labelledby="recent-interviews">
+                        <section className="workspace-panel workspace-history-panel" aria-labelledby="recent-interviews">
                             <div className="workspace-panel-heading">
                                 <h2 id="recent-interviews">Recent interviews</h2>
                                 <FiClock aria-hidden />
@@ -124,7 +124,7 @@ function Dashboard({ user, setUser }) {
                             </ul>}
                         </section>
 
-                        <section className="workspace-panel" aria-labelledby="workspace-tools">
+                        <section className="workspace-panel workspace-tools-panel" aria-labelledby="workspace-tools">
                             <div className="workspace-panel-heading"><h2 id="workspace-tools">Preparation tools</h2></div>
                             <ul className="workspace-tools">
                                 {preparationTools.map(({ title, detail, to, icon: Icon, tone }) => (
@@ -138,13 +138,13 @@ function Dashboard({ user, setUser }) {
                                 ))}
                             </ul>
                         </section>
-                    </div>
 
-                    {stats?.completed > 0 && <section aria-labelledby="interview-performance" className="workspace-performance">
-                        <h2 id="interview-performance">Interview performance</h2>
-                        <InterviewGraph technicalData={history.technicalData ?? []} hrData={history.hrData ?? []}
-                            technicalCount={history.technicalCount ?? 0} hrCount={history.hrCount ?? 0} />
-                    </section>}
+                        {stats?.completed > 0 && <section aria-labelledby="interview-performance" className="workspace-performance">
+                            <h2 id="interview-performance">Interview performance</h2>
+                            <InterviewGraph technicalData={history.technicalData ?? []} hrData={history.hrData ?? []}
+                                technicalCount={history.technicalCount ?? 0} hrCount={history.hrCount ?? 0} />
+                        </section>}
+                    </div>
                 </div>
             </main>
         </div>

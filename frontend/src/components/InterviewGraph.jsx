@@ -53,7 +53,7 @@ function RadarCard({ title, data, color, index }) {
 
 function InterviewGraph({ technicalData, hrData, technicalCount, hrCount }) {
     return (
-        <div className='grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4'>
+        <div className='grid grid-cols-1 gap-3 @min-[36rem]:grid-cols-2 @min-[36rem]:gap-4'>
             <RadarCard title={`Technical Interviews (${technicalCount})`}
                 data={technicalData} color="rgba(255,255,255,0.85)" index={0}
             />

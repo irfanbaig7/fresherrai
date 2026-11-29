@@ -102,13 +102,13 @@ export default function Roadmap({ user, setUser }) {
 
             <main className="mx-auto max-w-6xl px-4 py-5 sm:px-7 sm:py-9">
                 <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-6">
-                    <section className="rounded-3xl bg-[radial-gradient(ellipse_at_top_right,#22745f,#102923_80%)] p-6 text-white sm:p-8 lg:p-9">
-                        <span className="grid size-12 place-items-center rounded-2xl border border-white/20 bg-white/10 text-xl"><FiMap aria-hidden /></span>
+                    <section className="clay-panel clay-stage p-6 sm:p-8 lg:p-9">
+                        <span className="grid size-12 place-items-center clay-button bg-[var(--fai-surface)] text-xl text-[var(--fai-accent)]"><FiMap aria-hidden /></span>
                         <h1 className="mt-5 max-w-[17ch] text-[clamp(1.85rem,4.4vw,3.35rem)] font-extrabold leading-tight tracking-tight">Build a learning roadmap</h1>
-                        <p className="mt-3 max-w-[38ch] text-sm leading-7 text-[#e1dcfc] sm:text-base">Choose a target role and salary to get a step-by-step plan, with topics, time estimates, and learning resources.</p>
+                        <p className="mt-3 max-w-[38ch] text-sm leading-7 text-[var(--fai-muted)] sm:text-base">Choose a target role and salary to get a step-by-step plan, with topics, time estimates, and learning resources.</p>
                     </section>
 
-                    <form onSubmit={generate} aria-labelledby="roadmap-setup" className="min-w-0 rounded-3xl border border-[var(--fai-line)] bg-[var(--fai-surface)] p-5 shadow-sm sm:p-7">
+                    <form onSubmit={generate} aria-labelledby="roadmap-setup" className="min-w-0 clay-panel p-5 sm:p-7">
                         <h2 id="roadmap-setup" className="text-xl font-extrabold sm:text-2xl">Plan details</h2>
                         <div className="mt-5 grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(8rem,.56fr)]">
                             <div className="min-w-0">
@@ -152,7 +152,7 @@ export default function Roadmap({ user, setUser }) {
                         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--fai-line)] pt-4">
                             <p className="text-sm text-[var(--fai-muted)]">20 coins on success{Number.isFinite(user?.interviewCoin) && <span className="block text-xs">{user.interviewCoin} available</span>}</p>
                             <button type="submit" disabled={loading || !role.trim() || lowBalance}
-                                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--fai-action)] px-4 py-2 text-sm font-extrabold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)] disabled:cursor-not-allowed disabled:opacity-55 sm:w-auto">
+                                className="inline-flex min-h-12 w-full items-center justify-center gap-2 clay-button bg-[var(--fai-action)] px-4 py-2 text-sm font-extrabold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)] disabled:cursor-not-allowed disabled:opacity-55 sm:w-auto">
                                 <FiSend aria-hidden /> {loading ? 'Building roadmap…' : 'Generate roadmap'}
                             </button>
                         </div>

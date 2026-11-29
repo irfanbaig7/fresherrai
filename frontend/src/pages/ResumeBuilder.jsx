@@ -59,7 +59,7 @@ export default function ResumeBuilder({ userId, setUser }) {
                             {steps.map(({ title }, index) => <option key={title} value={index}>{title}</option>)}
                         </select>
                     </label>
-                    <nav aria-label="Resume sections" className="hidden rounded-2xl border border-[var(--fai-line)] bg-[var(--fai-surface)] p-3 lg:block">
+                    <nav aria-label="Resume sections" className="hidden clay-panel p-3 lg:block">
                         {steps.map(({ title }, index) => (
                             <button key={title} type="button" onClick={() => setStep(index)} aria-current={step === index ? 'step' : undefined}
                                 className={`block min-h-11 w-full rounded-lg px-3 py-2 text-left text-sm font-bold ${step === index ? 'bg-[var(--fai-accent-soft)] text-[var(--fai-accent)]' : 'text-[var(--fai-muted)] hover:bg-[var(--fai-field)]'}`}>
@@ -67,7 +67,7 @@ export default function ResumeBuilder({ userId, setUser }) {
                             </button>
                         ))}
                     </nav>
-                    <section aria-labelledby="resume-step-heading" className="min-w-0 rounded-2xl border border-[var(--fai-line)] bg-[var(--fai-surface)] p-4 shadow-sm sm:p-7">
+                    <section aria-labelledby="resume-step-heading" className="min-w-0 clay-panel p-4 sm:p-7">
                         <div className="mb-6">
                             <p className="text-sm font-bold text-[var(--fai-accent)]">Step {step + 1} of {steps.length}</p>
                             <div role="progressbar" aria-label="Resume sections" aria-valuemin={0} aria-valuemax={steps.length}
@@ -84,7 +84,7 @@ export default function ResumeBuilder({ userId, setUser }) {
                                 <FiArrowLeft aria-hidden /> Previous
                             </button>
                             <button type="button" onClick={last ? preview : () => setStep(step + 1)}
-                                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--fai-action)] px-3 py-2 text-sm font-bold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)]">
+                                className="inline-flex min-h-11 items-center gap-2 clay-button bg-[var(--fai-action)] px-3 py-2 text-sm font-bold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)]">
                                 {last ? <>Preview resume <FiEye aria-hidden /></> : <>Next <FiArrowRight aria-hidden /></>}
                             </button>
                         </div>

@@ -50,7 +50,7 @@ function DownloadBtn({ docRef, setUser }) {
     return (
         <div>
             <button type="button" onClick={handleDownload} disabled={preparing}
-                className="flex min-h-11 items-center gap-2 rounded-lg bg-[var(--fai-action)] px-3 py-2 text-sm font-bold text-[var(--fai-on-action)] disabled:opacity-60">
+                className="flex min-h-11 items-center gap-2 clay-button bg-[var(--fai-action)] px-3 py-2 text-sm font-bold text-[var(--fai-on-action)] disabled:opacity-60">
                 <FiDownload aria-hidden="true" />
                 {preparing ? 'Preparing PDF…' : printUnlocked ? 'Open print dialog again' : 'Print or save PDF · 10 coins'}
             </button>

@@ -26,12 +26,12 @@ function PreviewResume({ data, onBack, setUser }) {
                 <div className='mx-auto flex max-w-7xl flex-col gap-3 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5'>
                     <div>
                         <h2 className='text-base font-bold sm:text-lg'>Resume Preview</h2>
-                        <p className='mt-0.5 text-xs text-gray-400 sm:text-xs'>
+                        <p className='mt-0.5 text-xs text-[var(--fai-muted)] sm:text-xs'>
                             Review your resume before downloading
                         </p>
                     </div>
 
-                    <div className='flex items-center justify-between lg:justify-end gap-2.5'>
+                    <div className='flex flex-wrap items-start justify-between gap-2.5 lg:justify-end'>
                         <button type="button" onClick={onBack} className='flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-[var(--fai-line)] px-2.5 text-sm text-[var(--fai-muted)] hover:text-[var(--fai-ink)] sm:px-3'>
                             <FiArrowLeft size={15} />
                             <span>Back to edit</span>
@@ -48,7 +48,7 @@ function PreviewResume({ data, onBack, setUser }) {
             <div className='bg-[var(--fai-canvas)] px-3 py-4 sm:px-6 sm:py-8'>
                 <div ref={previewRef} className='mx-auto grid justify-items-center overflow-hidden'>
                     <div style={{ zoom: scale }}>
-                        <div ref={resumeRef} className='rounded-md bg-white text-black [color-scheme:light] shadow-[0_0_50px_rgba(0,0,0,.6)]'>
+                        <div ref={resumeRef} className='rounded-md bg-white text-black [color-scheme:light] clay-paper'>
                             <ATSTemplate data={data}/>
                         </div>
 

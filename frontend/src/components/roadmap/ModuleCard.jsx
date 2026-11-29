@@ -14,7 +14,7 @@ export default function ModuleCard({ mod, index }) {
     ].filter(({ url }) => isWebLink(url))
 
     return (
-        <details className="group rounded-2xl border border-[var(--fai-line)] bg-[var(--fai-surface)] shadow-sm open:border-[var(--fai-accent)]">
+        <details className="group clay-panel open:border-[var(--fai-accent)]">
             <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-2xl p-3 sm:p-4 [&::-webkit-details-marker]:hidden">
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--fai-accent-soft)] text-sm font-extrabold text-[var(--fai-accent)]">{index + 1}</span>
                 <span className="min-w-0 flex-1">

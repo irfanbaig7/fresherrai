@@ -5,7 +5,7 @@ export default function RoadmapResult({ roadmap, onEdit }) {
     const modules = Array.isArray(roadmap.modules) ? roadmap.modules : []
     return (
         <section aria-labelledby="roadmap-result-heading">
-            <div className="rounded-3xl border border-[var(--fai-line)] bg-[var(--fai-surface)] p-5 shadow-sm sm:p-7">
+            <div className="clay-panel p-5 sm:p-7">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="min-w-0">
                         <h2 id="roadmap-result-heading" className="break-words text-[clamp(1.55rem,3vw,2.45rem)] font-extrabold leading-tight">{roadmap.title}</h2>

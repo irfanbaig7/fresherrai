@@ -53,7 +53,7 @@ function Feedback({ tool, result, jobMatch, resultRef }) {
     }
 
     return (
-        <section ref={resultRef} tabIndex={-1} aria-labelledby="coach-feedback" className="scroll-mt-6 rounded-3xl border border-[var(--fai-line)] bg-[var(--fai-surface)] p-5 sm:p-7">
+        <section ref={resultRef} tabIndex={-1} aria-labelledby="coach-feedback" className="scroll-mt-6 clay-panel p-5 sm:p-7">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h2 id="coach-feedback" className="text-xl font-extrabold">{tool.scoreLabel}</h2>
@@ -137,7 +137,7 @@ export default function CareerCoach({ mode, user, setUser }) {
                 </Link>
             </ToolHeader>
             <main className="mx-auto grid max-w-6xl items-start gap-5 px-4 py-6 sm:px-6 sm:py-9 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-                <section className="rounded-3xl border border-[var(--fai-line)] bg-[var(--fai-accent-soft)] p-5 sm:p-7">
+                <section className="clay-panel clay-stage p-5 sm:p-7">
                     <span className="inline-grid size-12 place-items-center rounded-xl bg-[var(--fai-surface)] text-xl text-[var(--fai-accent)]"><Icon aria-hidden /></span>
                     <h1 className="mt-4 text-[clamp(1.85rem,4vw,3rem)] font-extrabold leading-tight tracking-tight">{tool.headline}</h1>
                     <p className="mt-3 max-w-[42ch] leading-7 text-[var(--fai-muted)]">{tool.description}</p>
@@ -146,7 +146,7 @@ export default function CareerCoach({ mode, user, setUser }) {
                     </Link>
                 </section>
                 <div className="min-w-0 space-y-5">
-                    <form onSubmit={handleSubmit} className="rounded-3xl border border-[var(--fai-line)] bg-[var(--fai-surface)] p-5 sm:p-7">
+                    <form onSubmit={handleSubmit} className="clay-panel p-5 sm:p-7">
                         <fieldset disabled={busy} className="min-w-0 space-y-5">
                             {jobMatch && <div className="rounded-xl bg-[var(--fai-field)] px-3 py-2">
                                 {resume ? <label className="flex min-h-11 items-center gap-3 font-semibold">
@@ -168,7 +168,7 @@ export default function CareerCoach({ mode, user, setUser }) {
                         </fieldset>
                         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--fai-line)] pt-4">
                             <p className="text-sm text-[var(--fai-muted)]">{COST} coins per successful result</p>
-                            <button type="submit" disabled={!valid || busy || lowBalance} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--fai-action)] px-4 text-sm font-extrabold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)] disabled:opacity-55 sm:w-auto">
+                            <button type="submit" disabled={!valid || busy || lowBalance} className="inline-flex min-h-12 w-full items-center justify-center gap-2 clay-button bg-[var(--fai-action)] px-4 text-sm font-extrabold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)] disabled:opacity-55 sm:w-auto">
                                 {busy ? 'Generating feedback…' : tool.action} <FiArrowRight aria-hidden />
                             </button>
                         </div>

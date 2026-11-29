@@ -24,13 +24,13 @@ const ScoreRing = ({ score }) => {
                 barSize={8}
             >
                 <PolarAngleAxis type="number" domain={[0, 100]} tick={false} />
-                <RadialBar background={{ fill: "#e5e7eb" }} dataKey="value" cornerRadius={8} />
+                <RadialBar background={{ fill: "var(--fai-line)" }} dataKey="value" cornerRadius={8} />
 
             </RadialBarChart>
 
             <div className='absolute flex  items-center'>
-                <span className='text-xl font-extrabold text-white leading-none'>{score}</span>
-                <span className='text-[9px] text-gray-200 mt-0.5'>/100</span>
+                <span className='text-xl font-extrabold text-[var(--fai-ink)] leading-none'>{score}</span>
+                <span className='text-[9px] text-[var(--fai-muted)] mt-0.5'>/100</span>
             </div>
 
         </div>
@@ -112,21 +112,20 @@ function Scorer({ setUser }) {
                     initial={{ y: 20, opacity: 0 }}
                     animate={{ y: 0, opacity: 1 }}
                     transition={{ duration: 0.5, delay: 0.05 }}
-                    className='relative overflow-hidden bg-[#000000]/90 backdrop-blur-2xl border border-white/10 rounded-2xl p-4 flex flex-col items-center gap-4 sm:flex-row shadow-[0_8px_32px_rgba(0,0,0,0.2)]'>
-                    <div className='absolute inset-0 bg-gradient-to-br from-white/[0.08] via-transparent to-transparent pointer-events-none' />
+                    className='relative overflow-hidden clay-panel clay-lilac p-4 flex flex-col items-center gap-4 sm:flex-row'>
 
                     <div className='relative'>
                         <ScoreRing score={resume?.score} />
 
                     </div>
                     <div className='relative'>
-                        <p className='text-white/50 text-xs mb-0.5'>Resume Score</p>
-                        <p className='text-lg sm:text-xl font-bold mb-1.5 text-white'>
+                        <p className='text-[var(--fai-muted)] text-xs mb-0.5'>Resume Score</p>
+                        <p className='text-lg sm:text-xl font-bold mb-1.5 text-[var(--fai-ink)]'>
                             {resume.score >= 75 ? "Strong" : resume.score >= 50 ? "Average" : "Needs Work"}
                         </p>
                         <div className='flex items-center gap-1.5'>
-                            <FiUser className='text-purple-400 text-xs' />
-                            <span className='text-xs text-purple-300'>{resume?.suggestedRole}</span>
+                            <FiUser className='text-[var(--fai-accent)] text-xs' />
+                            <span className='text-xs text-[var(--fai-accent)]'>{resume?.suggestedRole}</span>
                         </div>
 
                     </div>
@@ -141,11 +140,10 @@ function Scorer({ setUser }) {
                         initial={{ y: 20, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
                         transition={{ duration: 0.5, delay: 0.07 }}
-                        className='relative overflow-hidden bg-[#000000]/90 backdrop-blur-2xl border border-white/10 rounded-2xl p-4  sm:flex-row shadow-[0_8px_32px_rgba(0,0,0,0.2)]'>
-                        <div className='absolute inset-0 bg-gradient-to-br from-white/[0.08] via-transparent to-transparent pointer-events-none' />
+                        className='relative overflow-hidden clay-panel p-4  sm:flex-row'>
                         <div className='relative flex items-center gap-1.5 mb-2.5'>
-                            <FiAlertCircle className='text-green-400' size={14} />
-                            <span className='text-xs font-semibold text-white'>Strengths</span>
+                            <FiAlertCircle className='text-[var(--clay-positive)]' size={14} />
+                            <span className='text-xs font-semibold text-[var(--fai-ink)]'>Strengths</span>
                         </div>
 
 
@@ -163,11 +161,10 @@ function Scorer({ setUser }) {
                         initial={{ y: 20, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
                         transition={{ duration: 0.5, delay: 0.07 }}
-                        className='relative overflow-hidden bg-[#000000]/90 backdrop-blur-2xl border border-white/10 rounded-2xl p-4  sm:flex-row shadow-[0_8px_32px_rgba(0,0,0,0.2)]'>
-                        <div className='absolute inset-0 bg-gradient-to-br from-white/[0.08] via-transparent to-transparent pointer-events-none' />
+                        className='relative overflow-hidden clay-panel p-4  sm:flex-row'>
                         <div className='relative flex items-center gap-1.5 mb-2.5'>
-                            <FiAlertCircle className='text-yellow-400' size={14} />
-                            <span className='text-xs font-semibold text-white'>Weaknesses</span>
+                            <FiAlertCircle className='text-[var(--clay-warning)]' size={14} />
+                            <span className='text-xs font-semibold text-[var(--fai-ink)]'>Weaknesses</span>
                         </div>
 
                         <div className='relative flex flex-wrap gap-1.5'>
@@ -186,11 +183,10 @@ function Scorer({ setUser }) {
                     initial={{ y: 20, opacity: 0 }}
                     animate={{ y: 0, opacity: 1 }}
                     transition={{ duration: 0.5, delay: 0.09 }}
-                    className='relative overflow-hidden bg-[#000000]/90 backdrop-blur-2xl border border-white/10 rounded-2xl p-4  sm:flex-row shadow-[0_8px_32px_rgba(0,0,0,0.2)]'>
-                    <div className='absolute inset-0 bg-gradient-to-br from-white/[0.08] via-transparent to-transparent pointer-events-none' />
+                    className='relative overflow-hidden clay-panel p-4  sm:flex-row'>
                     <div className='relative flex items-center gap-1.5 mb-2.5'>
-                        <FiZap className='text-red-400' size={14} />
-                        <span className='text-xs font-semibold text-white'>Missing Skills</span>
+                        <FiZap className='text-[var(--fai-danger)]' size={14} />
+                        <span className='text-xs font-semibold text-[var(--fai-ink)]'>Missing Skills</span>
                     </div>
 
                     <div className='relative flex flex-wrap gap-1.5'>
@@ -206,11 +202,10 @@ function Scorer({ setUser }) {
                     initial={{ y: 20, opacity: 0 }}
                     animate={{ y: 0, opacity: 1 }}
                     transition={{ duration: 0.5, delay: 0.12 }}
-                    className='relative overflow-hidden bg-[#000000]/90 backdrop-blur-2xl border border-white/10 rounded-2xl p-4  sm:flex-row shadow-[0_8px_32px_rgba(0,0,0,0.2)]'>
-                    <div className='absolute inset-0 bg-gradient-to-br from-white/[0.08] via-transparent to-transparent pointer-events-none' />
+                    className='relative overflow-hidden clay-panel p-4  sm:flex-row'>
                     <div className='relative flex items-center gap-1.5 mb-2.5'>
-                        <FiTrendingUp className='text-purple-400' size={14} />
-                        <span className='text-xs font-semibold text-white'>Recommendations</span>
+                        <FiTrendingUp className='text-[var(--fai-accent)]' size={14} />
+                        <span className='text-xs font-semibold text-[var(--fai-ink)]'>Recommendations</span>
                     </div>
 
                     <div className='relative flex flex-wrap gap-1.5'>
@@ -239,7 +234,7 @@ function Scorer({ setUser }) {
                     initial={{ y: 60, opacity: 0 }}
                     animate={{ y: 0, opacity: 1 }}
                     transition={{ duration: 0.5, delay: 0.05 }}
-                    className='relative w-full max-w-xl rounded-3xl border border-[var(--fai-line)] bg-[var(--fai-surface)] p-5 shadow-sm sm:p-8'>
+                    className='relative w-full max-w-xl clay-panel p-5 sm:p-8'>
 
                     <h1 className='relative mb-1 text-[clamp(1.65rem,4vw,2.4rem)] font-extrabold leading-tight'>
                         Upload Your Resume
@@ -283,7 +278,7 @@ function Scorer({ setUser }) {
                         whileHover={{ scale: 1.07 }}
                         whileTap={{ scale: 0.97 }}
                         onClick={uploadResume}
-                        disabled={!file || loading} className='relative mt-4 min-h-12 w-full rounded-xl bg-[var(--fai-action)] px-4 text-sm font-extrabold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)] disabled:opacity-45 disabled:cursor-not-allowed'>
+                        disabled={!file || loading} className='relative mt-4 min-h-12 w-full clay-button bg-[var(--fai-action)] px-4 text-sm font-extrabold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)] disabled:opacity-45 disabled:cursor-not-allowed'>
                         {loading ? "Analyzing..." : "Analyze Resume"}
 
                     </motion.button>

@@ -77,7 +77,7 @@ function Step1setup({ user, setUser }) {
     }
 
     return (
-        <main className="min-h-dvh bg-[var(--fai-canvas)] px-4 py-5 text-[var(--fai-ink)] sm:px-8 sm:py-8">
+        <main className="fai-tool min-h-dvh bg-[var(--fai-canvas)] px-4 py-5 text-[var(--fai-ink)] sm:px-8 sm:py-8">
             <div className="mx-auto max-w-6xl">
                 <div className="flex items-center justify-between gap-2">
                     <Link to="/dashboard" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 text-sm font-bold text-[var(--fai-muted)] hover:bg-[var(--fai-accent-soft)]">
@@ -85,21 +85,21 @@ function Step1setup({ user, setUser }) {
                     </Link>
                 </div>
                 <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-6">
-                    <aside className="rounded-3xl bg-[radial-gradient(ellipse_at_top_right,#1b6652,#102923_74%)] p-6 text-white sm:p-9">
-                        <span className="inline-flex rounded-full bg-[#ded6ff]/15 px-3 py-1.5 text-xs font-semibold text-[#eee8ff]">
+                    <aside className="clay-panel clay-stage p-6 sm:p-9">
+                        <span className="clay-chip inline-flex bg-[var(--fai-surface)] px-3 py-1.5 text-xs font-bold text-[var(--fai-accent)]">
                             <FiClock className="mr-1.5 mt-0.5" aria-hidden /> 6 timed questions
                         </span>
                         <h1 className="mt-5 max-w-[16ch] text-[clamp(2rem,3.7vw,3.125rem)] font-extrabold leading-tight tracking-tight">Practice your next interview</h1>
-                        <p className="mt-4 text-sm leading-6 text-[#ded9f3]">Pick a role and interview type. You’ll get feedback on each answer and a report at the end.</p>
-                        <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-5">
+                        <p className="mt-4 text-sm leading-6 text-[var(--fai-muted)]">Pick a role and interview type. You’ll get feedback on each answer and a report at the end.</p>
+                        <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--fai-line)] pt-5">
                             <div>
-                                <div className="text-xs text-[#ded9f3]">Available balance</div>
+                                <div className="text-xs text-[var(--fai-muted)]">Available balance</div>
                                 <div className="mt-1 text-2xl font-semibold tabular-nums">{user?.interviewCoin ?? '—'} <span className="text-sm font-normal">coins</span></div>
                             </div>
-                            <Link to="/billing" className="rounded-lg border border-white/20 px-3 py-2 text-sm hover:bg-white/10">Get coins</Link>
+                            <Link to="/billing" className="clay-button border border-[var(--fai-line)] bg-[var(--fai-surface)] px-3 py-2 text-sm font-bold text-[var(--fai-accent)] hover:bg-[var(--fai-field)]">Get coins</Link>
                         </div>
                     </aside>
-                    <form onSubmit={start} className="min-w-0 rounded-3xl border border-[var(--fai-line)] bg-[var(--fai-surface)] p-5 shadow-sm sm:p-8">
+                    <form onSubmit={start} className="min-w-0 clay-panel p-5 sm:p-8">
                         <h2 className="text-2xl font-extrabold tracking-tight">Interview setup</h2>
                         <div className="mt-5">
                             <label htmlFor="interview-role" className="block text-sm font-semibold">Target role</label>
@@ -159,7 +159,7 @@ function Step1setup({ user, setUser }) {
                                             </p>
                                             <p id="interview-upload-hint" className="mt-1 text-xs text-[var(--fai-muted)]">Upload this PDF before starting the interview.</p>
                                             <button type="button" onClick={uploadResume} disabled={busy} aria-describedby="interview-upload-hint"
-                                                className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--fai-action)] px-4 py-2 text-base font-extrabold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)] disabled:cursor-not-allowed disabled:opacity-60">
+                                                className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 clay-button bg-[var(--fai-action)] px-4 py-2 text-base font-extrabold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)] disabled:cursor-not-allowed disabled:opacity-60">
                                                 <FiUploadCloud className="shrink-0" aria-hidden /> {uploading ? 'Analyzing resume…' : 'Upload resume'}
                                             </button>
                                             <p className="mt-2 text-center text-xs text-[var(--fai-muted)]">10 coins on success</p>
@@ -172,7 +172,7 @@ function Step1setup({ user, setUser }) {
                         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--fai-line)] pt-5">
                             <span className="text-sm text-[var(--fai-muted)]">50 coins on success</span>
                             <button type="submit" disabled={busy || lowBalance || !role.trim() || (useResume && (!resume || Boolean(file)))}
-                                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--fai-action)] px-5 py-3 text-sm font-semibold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">
+                                className="inline-flex w-full items-center justify-center gap-2 clay-button bg-[var(--fai-action)] px-5 py-3 text-sm font-semibold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">
                                 {starting ? 'Preparing questions…' : 'Start Interview'} <FiArrowRight aria-hidden />
                             </button>
                             {startError && <p role="alert" className="w-full text-sm text-[var(--fai-danger)]">{startError}</p>}

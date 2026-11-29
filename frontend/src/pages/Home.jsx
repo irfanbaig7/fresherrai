@@ -17,13 +17,13 @@ function Home({ setUser, retrySession }) {
 
     return (
         <div className="min-h-dvh bg-[var(--fai-canvas)] text-[var(--fai-ink)]">
-            <header className="border-b border-[var(--fai-line)] bg-[var(--fai-canvas)]">
+            <header className="border-b border-[var(--fai-line)] bg-[var(--fai-surface)] shadow-[0_4px_12px_var(--clay-drop)]">
                 <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-4 sm:px-8">
                     <a href="/" className="inline-flex items-center gap-2 text-lg font-bold tracking-tight">
-                        <BrandMark className="size-9 shrink-0" /> {brandName}
+                        <BrandMark className="clay-button size-9 shrink-0" /> {brandName}
                     </a>
                     <div className="flex shrink-0 items-center gap-2">
-                        <button type="button" onClick={openLogin} disabled={Boolean(retrySession)} className="min-h-11 rounded-xl border border-[var(--fai-line)] bg-[var(--fai-surface)] px-3 py-2 text-sm font-bold hover:border-[var(--fai-accent)] disabled:opacity-50">Log in</button>
+                        <button type="button" onClick={openLogin} disabled={Boolean(retrySession)} className="clay-button min-h-11 border border-[var(--fai-line)] bg-[var(--fai-surface)] px-4 py-2 text-sm font-bold hover:border-[var(--fai-accent)] disabled:opacity-50">Log in</button>
                     </div>
                 </div>
             </header>
@@ -37,35 +37,35 @@ function Home({ setUser, retrySession }) {
                         <h1 className="max-w-[13ch] text-[clamp(2.5rem,5.5vw,4.9rem)] font-extrabold leading-[1.04] tracking-[-0.05em] ">Prepare for your next job interview</h1>
                         <p className="mt-5 max-w-md text-base leading-7 text-[var(--fai-muted)]">Practice with role-specific questions, improve your resume, and know what to work on next.</p>
                         <div className="mt-6 flex flex-wrap items-center gap-4">
-                            <button type="button" onClick={openLogin} disabled={Boolean(retrySession)} className="inline-flex items-center gap-2 rounded-xl bg-[var(--fai-action)] px-5 py-3 text-sm font-semibold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)] disabled:opacity-50">
+                            <button type="button" onClick={openLogin} disabled={Boolean(retrySession)} className="clay-button inline-flex items-center gap-2 bg-[var(--fai-action)] px-5 py-3 text-sm font-bold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)] disabled:opacity-50">
                                 Start practicing <FiArrowRight aria-hidden />
                             </button>
                             <a href="#tools" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--fai-accent)] underline underline-offset-4">Explore tools <FiArrowDown aria-hidden /></a>
                         </div>
                     </div>
-                    <aside className="min-w-0 rounded-3xl bg-[radial-gradient(ellipse_at_top_right,#22745f,#102923_76%)] p-5 text-white shadow-lg sm:p-7" aria-labelledby="preview-heading">
+                    <aside className="clay-panel clay-stage min-w-0 p-5 sm:p-7" aria-labelledby="preview-heading">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <h2 id="preview-heading" className="text-base font-semibold">Interview preview</h2>
-                            <span className="rounded-full bg-[#e9e2ff]/15 px-3 py-1 text-xs text-[#eee8ff]">Technical · Example</span>
+                            <span className="clay-chip bg-[var(--fai-surface)] px-3 py-1 text-xs font-bold text-[var(--fai-accent)]">Technical · Example</span>
                         </div>
-                        <div className="mt-5 rounded-2xl border border-white/15 bg-white/5 p-4 sm:p-5">
-                            <p className="text-sm text-[#dfd9f8]">Frontend Engineer</p>
+                        <div className="clay-panel mt-5 p-4 sm:p-5">
+                            <p className="text-sm text-[var(--fai-muted)]">Frontend Engineer</p>
                             <p className="mt-2 text-lg font-semibold leading-snug">A search page lags while you type. How would you find the cause?</p>
-                            <div className="mt-4 h-1.5 rounded-full bg-white/15" aria-hidden><div className="h-full w-1/3 rounded-full bg-[#9ad5b0]" /></div>
+                            <div className="clay-well mt-4 h-2.5 rounded-full" aria-hidden><div className="h-full w-1/3 rounded-full bg-[var(--fai-action)]" /></div>
                         </div>
-                        <div className="mt-4 flex items-start gap-2 rounded-2xl bg-[#e9e2ff] p-4 text-[#32245b]">
-                            <FiCheckCircle className="mt-0.5 shrink-0" aria-hidden />
+                        <div className="clay-panel clay-mint mt-4 flex items-start gap-2 p-4">
+                            <FiCheckCircle className="mt-0.5 shrink-0 text-[var(--clay-positive)]" aria-hidden />
                             <p className="text-sm leading-6">Sample feedback: use the browser profiler to distinguish slow rendering from too many network requests.</p>
                         </div>
                     </aside>
                 </section>
-                <section id="tools" className="border-t border-[var(--fai-line)] bg-[var(--fai-surface)]">
+                <section id="tools" className="border-t border-[var(--fai-line)]">
                     <div className="mx-auto max-w-6xl px-5 py-9 sm:px-8 sm:py-13">
                         <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Practice, improve, repeat</h2>
-                        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                             {features.map(({ icon: Icon, title, detail }) => (
-                                <article key={title} className="rounded-2xl border border-[var(--fai-line)] p-5">
-                                    <Icon className="text-xl text-[var(--fai-accent)]" aria-hidden />
+                                <article key={title} className="clay-panel p-5">
+                                    <span className="clay-button grid size-10 place-items-center bg-[var(--fai-accent-soft)] text-xl text-[var(--fai-accent)]"><Icon aria-hidden /></span>
                                     <h3 className="mt-3 font-semibold">{title}</h3>
                                     <p className="mt-2 text-sm leading-6 text-[var(--fai-muted)]">{detail}</p>
                                 </article>

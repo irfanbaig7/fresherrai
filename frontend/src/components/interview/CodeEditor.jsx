@@ -48,7 +48,7 @@ export default function CodeEditor({ onClose, onSubmitCode }) {
   return (
     <dialog ref={dialogRef} aria-labelledby="code-editor-title"
       onCancel={event => { event.preventDefault(); onClose() }}
-      className="m-auto h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-5xl overflow-hidden rounded-2xl border border-white/15 bg-[#0E1016] text-white backdrop:bg-black/70">
+      className="m-auto h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-5xl overflow-hidden clay-studio backdrop:bg-black/70">
       <div className="flex h-full flex-col">
         <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-white/15 p-3">
           <h2 id="code-editor-title" className="mr-auto inline-flex items-center gap-2 text-sm font-semibold">
@@ -60,7 +60,7 @@ export default function CodeEditor({ onClose, onSubmitCode }) {
           </button>
           <div className="flex w-full flex-wrap items-center gap-2">
             <select value={language} onChange={event => setLanguage(event.target.value)} aria-label="Code language"
-              className="min-h-11 rounded-lg border border-white/25 bg-[#17181E] px-3 text-sm capitalize">
+              className="min-h-11 rounded-lg border border-white/25 clay-studio-well px-3 text-sm capitalize">
               {LANG_OPTIONS.map(lang => <option key={lang} value={lang}>{lang}</option>)}
             </select>
             <button type="button" aria-pressed={plainText} onClick={() => setPlainText(value => !value)}
@@ -72,13 +72,13 @@ export default function CodeEditor({ onClose, onSubmitCode }) {
         <div className="min-h-0 flex-1">
           {plainText
             ? <textarea aria-label="Code" value={code} onChange={event => updateCode(event.target.value)}
-                spellCheck={false} className="h-full w-full resize-none bg-[#17181E] p-4 font-mono text-sm" />
+                spellCheck={false} className="h-full w-full resize-none clay-studio-well p-4 font-mono text-sm" />
             : <Editor height="100%" path={language} language={language} value={code} onChange={updateCode} theme="vs-dark"
                 options={{ ariaLabel: 'Code', fontSize: 13, minimap: { enabled: false }, scrollBeyondLastLine: false, wordWrap: 'on' }} />}
         </div>
         <footer className="flex justify-end border-t border-white/15 p-3">
           <button type="button" onClick={() => onSubmitCode(code)} disabled={!code.trim()}
-            className="min-h-11 rounded-lg bg-white px-4 text-sm font-semibold text-[#0A0A0A] disabled:opacity-50">
+            className="min-h-11 rounded-xl bg-[#dbc5ff] px-4 text-sm font-semibold text-[#322047] disabled:opacity-50">
             Add to answer
           </button>
         </footer>

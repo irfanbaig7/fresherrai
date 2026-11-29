@@ -12,47 +12,70 @@
 
 :root {
     color-scheme: light;
-    --fai-canvas: #f2f6f3;
-    --fai-surface: #fff;
-    --fai-ink: #152420;
-    --fai-muted: #4d6158;
-    --fai-line: #d7e2dc;
-    --fai-accent: #086b57;
-    --fai-accent-soft: #def2e6;
-    --fai-action: #086b57;
-    --fai-action-hover: #075343;
+    --fai-canvas: #f4edf7;
+    --fai-surface: #fff9fc;
+    --fai-ink: #2d2040;
+    --fai-muted: #62536f;
+    --fai-line: #dfcfe9;
+    --fai-accent: #62439a;
+    --fai-accent-soft: #eadcff;
+    --fai-action: #6b49a4;
+    --fai-action-hover: #58378f;
     --fai-on-action: #fff;
-    --fai-night: #102923;
-    --fai-field: #f2f7f4;
-    --fai-field-border: #b9ccc2;
+    --fai-field: #f3ebfa;
+    --fai-field-border: #c9b6db;
     --fai-danger: #9f2732;
     --fai-danger-bg: #fff0f1;
-    --fai-radius: 1.25rem;
+    --fai-radius: 1.6rem;
+    --clay-lilac: #e4d2ff;
+    --clay-peach: #f9d8cd;
+    --clay-mint: #d1eee4;
+    --clay-highlight: #ffffffac;
+    --clay-edge: #9b75bb27;
+    --clay-drop: #60448024;
+    --clay-deep: #30213f;
+    --clay-deep-well: #443254;
+    --clay-positive: #2a6b57;
+    --clay-warning: #80551e;
 }
 
 :root[data-theme="dark"] {
     color-scheme: dark;
-    --fai-canvas: #101917;
-    --fai-surface: #182522;
-    --fai-ink: #f0f8f3;
-    --fai-muted: #afc7bc;
-    --fai-line: #334943;
-    --fai-accent: #86e7bd;
-    --fai-accent-soft: #243e34;
-    --fai-action: #86e7bd;
-    --fai-action-hover: #b2f3d7;
-    --fai-on-action: #13281f;
-    --fai-night: #102923;
-    --fai-field: #14201d;
-    --fai-field-border: #496258;
+    --fai-canvas: #20192b;
+    --fai-surface: #342845;
+    --fai-ink: #faf2ff;
+    --fai-muted: #d1c1de;
+    --fai-line: #564468;
+    --fai-accent: #dac1ff;
+    --fai-accent-soft: #4d3667;
+    --fai-action: #cfb1ff;
+    --fai-action-hover: #e2d0ff;
+    --fai-on-action: #2d1a45;
+    --fai-field: #2b2139;
+    --fai-field-border: #665279;
     --fai-danger: #ffc4c9;
     --fai-danger-bg: #42262b;
+    --clay-lilac: #50376b;
+    --clay-peach: #5b3d50;
+    --clay-mint: #344d50;
+    --clay-highlight: #d9b9ff26;
+    --clay-edge: #0e081b42;
+    --clay-drop: #0f091ea6;
+    --clay-positive: #a7e3ce;
+    --clay-warning: #f2ca9b;
+}
+
+:root {
+    --clay-raised: inset 2px 3px 6px var(--clay-highlight), inset -3px -5px 11px var(--clay-edge), 0 7px 14px var(--clay-drop);
+    --clay-small: inset 1px 2px 4px var(--clay-highlight), inset -2px -3px 6px var(--clay-edge), 0 3px 7px var(--clay-drop);
+    --clay-inset: inset 2px 3px 6px var(--clay-edge), inset -2px -2px 5px var(--clay-highlight);
+    --clay-stage: radial-gradient(ellipse at 88% 8%, var(--clay-peach), transparent 46%), linear-gradient(140deg, var(--clay-lilac), var(--clay-mint));
 }
 
 body {
     min-width: 0;
     background-color: var(--fai-canvas);
-    color: white;
+    color: var(--fai-ink);
     font-family: var(--font-sans);
     font-size: 1.0625rem;
     line-height: 1.6;
@@ -73,12 +96,45 @@ body {
 .fai-tool :where(h1, h2) { letter-spacing: -.035em; }
 .fai-tool :where(input, select, textarea) { font-size: max(1.0625rem, 1em); }
 
+.clay-panel {
+    border: 1px solid var(--fai-line);
+    border-radius: var(--fai-radius);
+    background: var(--fai-surface);
+    color: var(--fai-ink);
+    box-shadow: var(--clay-raised);
+}
+.clay-stage { background: var(--clay-stage); }
+.clay-lilac { background: var(--clay-lilac); }
+.clay-mint { background: var(--clay-mint); }
+.clay-peach { background: var(--clay-peach); }
+.clay-well, .fai-tool :where(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
+    background: var(--fai-field);
+    border-color: var(--fai-field-border);
+    box-shadow: var(--clay-inset);
+}
+.clay-button {
+    border-radius: .9rem;
+    box-shadow: var(--clay-small);
+}
+.clay-button:active:not(:disabled) { box-shadow: var(--clay-inset); }
+.clay-chip { border-radius: 999px; box-shadow: var(--clay-small); }
+.clay-studio {
+    border: 1px solid #685477;
+    border-radius: var(--fai-radius);
+    background: var(--clay-deep);
+    color: #faf2ff;
+    box-shadow: inset 2px 3px 7px #d9b9ff26, inset -3px -5px 10px #0e081b5c, 0 8px 16px var(--clay-drop);
+}
+.clay-studio .clay-studio-well { background: var(--clay-deep-well); box-shadow: inset 2px 3px 6px #160f2590; }
+.clay-paper { box-shadow: 0 10px 26px var(--clay-drop); }
+
 .fai-tool-header {
     position: sticky;
     top: 0;
     z-index: 20;
     border-bottom: 1px solid var(--fai-line);
     background: var(--fai-surface);
+    box-shadow: 0 3px 9px var(--clay-drop);
 }
 .fai-tool-header-inner {
     display: flex;
@@ -98,9 +154,10 @@ body {
     width: 2.75rem;
     min-height: 2.75rem;
     flex: 0 0 auto;
-    border-radius: .7rem;
+    border-radius: .85rem;
     background: var(--fai-accent-soft);
     color: var(--fai-accent);
+    box-shadow: var(--clay-small);
 }
 .fai-tool-header-title a:hover { box-shadow: inset 0 0 0 1px var(--fai-accent); }
 
@@ -111,10 +168,10 @@ body {
     max-height: calc(100dvh - 2rem);
     overflow: auto;
     border: 1px solid var(--fai-line);
-    border-radius: 1.5rem;
+    border-radius: var(--fai-radius);
     background: var(--fai-surface);
     color: var(--fai-ink);
-    box-shadow: 0 22px 65px #18123245;
+    box-shadow: var(--clay-raised), 0 22px 65px #18123245;
 }
 
 .fai-login::backdrop { background: #15132b85; }
@@ -132,6 +189,24 @@ html:has(.fai-login[open]) { overflow: hidden; }
     background: var(--fai-surface);
     color: var(--fai-ink);
     box-shadow: -16px 0 45px #221c492e;
+}
+
+@media print {
+    .clay-report-content {
+        --fai-surface: #fff;
+        --fai-field: #fff;
+        --fai-ink: #231934;
+        --fai-muted: #4d4257;
+        --fai-line: #d0c5da;
+        --fai-accent: #52357e;
+        --fai-accent-soft: #f1e9fc;
+        --clay-positive: #225b48;
+        --clay-peach: #fce9e5;
+        --clay-mint: #e5f5ee;
+        --clay-lilac: #f1e9fc;
+        color: var(--fai-ink);
+    }
+    .clay-report-content :where(.clay-panel, .clay-chip, .clay-well) { box-shadow: none; }
 }
 
 .fai-roadmap-history::backdrop { background: #15132b85; }

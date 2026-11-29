@@ -39,7 +39,7 @@ function TextArea({label, value, onChange, placeholder, rows = 3}){
 
 function EntryCard({ children, onRemove }){
     return(
-        <div className='relative rounded-xl border border-[var(--fai-line)] bg-[var(--fai-field)] p-3'>
+        <div className='clay-well relative rounded-2xl border border-[var(--fai-line)] p-3'>
             <button type="button" onClick={onRemove} aria-label="Remove entry"
             className='absolute top-2 right-2 grid size-11 place-items-center rounded-lg text-[var(--fai-muted)] hover:bg-[var(--fai-danger-bg)] hover:text-[var(--fai-danger)]'>
             <FiTrash2 size={16} aria-hidden />

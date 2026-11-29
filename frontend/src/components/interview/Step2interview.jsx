@@ -279,18 +279,18 @@ const navigate = useNavigate()
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className='mx-auto w-full max-w-5xl bg-[#0E1016] border border-white/10 rounded-2xl sm:rounded-[24px] overflow-hidden shadow-[0_0_60px_rgba(255,255,255,.03)] grid lg:grid-cols-[minmax(0,36%)_minmax(0,64%)]'>
+        className='mx-auto w-full max-w-5xl clay-studio overflow-hidden grid lg:grid-cols-[minmax(0,36%)_minmax(0,64%)]'>
         {/* left */}
 
         <div className='flex flex-col border-t lg:border-t-0 lg:border-r border-white/8 p-4 sm:p-5 gap-3'>
 
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" aria-label="Microphone" aria-pressed={micOn} onClick={toggleMic}
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/20 px-3 text-sm text-white hover:bg-white/10 aria-pressed:bg-white/15">
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/30 px-3 text-sm text-white hover:bg-white/10 aria-pressed:bg-white/15">
               {showMicon ? <FiMic aria-hidden /> : <FiMicOff aria-hidden />} Microphone
             </button>
             <button type="button" aria-label="Camera" aria-pressed={cameraOn} onClick={toggleCamera}
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/20 px-3 text-sm text-white hover:bg-white/10 aria-pressed:bg-white/15">
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/30 px-3 text-sm text-white hover:bg-white/10 aria-pressed:bg-white/15">
               {cameraOn ? <FiCamera aria-hidden /> : <FiCameraOff aria-hidden />} Camera
             </button>
           </div>
@@ -298,7 +298,7 @@ const navigate = useNavigate()
           {mediaError && <p role="status" className="text-sm text-amber-200">{mediaError}</p>}
 
           {/* Ai Video */}
-          <div className='relative rounded-xl overflow-hidden bg-black aspect-video'>
+          <div className='relative rounded-2xl overflow-hidden bg-black aspect-video'>
             <video
               src={videoSource}
               ref={aiVideoRef}
@@ -344,7 +344,7 @@ const navigate = useNavigate()
           </div>
 
 
-          <div className='relative rounded-xl overflow-hidden bg-[#17181E] border border-white/8 aspect-video flex items-center justify-center'>
+          <div className='relative rounded-2xl overflow-hidden clay-studio-well border border-white/8 aspect-video flex items-center justify-center'>
             {cameraOn ?
               <>
                 <video
@@ -380,7 +380,7 @@ const navigate = useNavigate()
               <h2 className='text-base sm:text-lg font-semibold text-white'>
                 AI Interview
               </h2>
-              <div className='flex items-center gap-2 text-zinc-300 text-xs mt-0.5'>
+              <div className='flex items-center gap-2 text-[#e2d4ed] text-xs mt-0.5'>
                 <FiClock size={11}/>
                 <span>{question.difficulty}</span>
 
@@ -397,13 +397,13 @@ const navigate = useNavigate()
           <motion.div 
           initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-          className='relative overflow-hidden rounded-xl bg-[#17181E] border border-white/8 p-4 sm:p-5 mb-4'>
+          className='relative overflow-hidden rounded-xl clay-studio-well border border-white/8 p-4 sm:p-5 mb-4'>
             <div className='absolute inset-0 bg-gradient-to-br from-white/[0.04] via-transparent to-transparent pointer-events-none'/>
             <div className='relative flex items-center gap-2.5 mb-3'>
-              <div className='w-8 h-8 rounded-lg bg-white text-black flex items-center justify-center shrink-0'>
+              <div className='w-8 h-8 rounded-lg bg-[#dbc5ff] text-[#322047] flex items-center justify-center shrink-0'>
                 <FiMessageSquare size={14}/>
               </div>
-              <p className='text-xs text-zinc-300'>Question {currentIndex + 1}</p>
+              <p className='text-xs text-[#e2d4ed]'>Question {currentIndex + 1}</p>
             </div>
             <p className='relative text-white text-sm sm:text-base leading-7'>
               {question.question}</p>
@@ -411,7 +411,7 @@ const navigate = useNavigate()
           </motion.div>
 
           <div className='mb-3'>
-            <div className='flex justify-between text-xs text-zinc-300 mb-1'>
+            <div className='flex justify-between text-xs text-[#e2d4ed] mb-1'>
             <span>Progress</span>
             <span>{currentIndex+1}/{interviewData.totalQuestions}</span>
             </div>
@@ -421,9 +421,9 @@ const navigate = useNavigate()
 
           <div className='flex-1 flex flex-col min-h-0'>
             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor="interview-answer" className="text-sm font-medium text-zinc-300">Your answer</label>
+              <label htmlFor="interview-answer" className="text-sm font-medium text-[#e2d4ed]">Your answer</label>
               <button type="button" aria-haspopup="dialog" onClick={() => setCodeOpen(true)} disabled={loading || Boolean(nextResult)}
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/20 px-3 text-sm text-white hover:bg-white/10 disabled:opacity-50">
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/30 px-3 text-sm text-white hover:bg-white/10 disabled:opacity-50">
                 <FiCode aria-hidden /> Open code editor
               </button>
             </div>
@@ -435,7 +435,7 @@ const navigate = useNavigate()
             rows={5}
             onKeyDown={(e) => { if (e.ctrlKey && e.key === "Enter") { e.preventDefault(); submit(); } }}
             placeholder='Write your answer here… or speak if mic is on'
-             className='flex-1 w-full rounded-xl bg-[#17181E] border border-white/8 p-4 text-sm text-white outline-none resize-none focus:border-white/25 transition placeholder:text-zinc-400'/>
+             className='flex-1 w-full rounded-xl clay-studio-well border border-white/8 p-4 text-sm text-white outline-none resize-none focus:border-white/25 transition placeholder:text-[#cbb8db]'/>
           </div>
 
           <div className='mt-3 min-h-[0px]'>
@@ -447,7 +447,7 @@ const navigate = useNavigate()
                   exit={{ opacity: 0 ,y:6}}
                 className='rounded-xl border border-green-500/20 bg-green-500/5 p-4 max-h-40 overflow-y-auto'>
                   <p className='text-xs uppercase tracking-widest text-green-400 mb-2'>AI Feedback</p>
-                  <p className='text-sm text-zinc-300 leading-6'>{feedback.feedback}</p>
+                  <p className='text-sm text-[#e2d4ed] leading-6'>{feedback.feedback}</p>
 
                 </motion.div>)}
             </AnimatePresence>
@@ -456,7 +456,7 @@ const navigate = useNavigate()
 
           {submitError && <p role="alert" className="mt-3 text-sm text-red-300">{submitError}</p>}
           <div className='flex items-center justify-between mt-4 pt-3 border-t border-white/8'>
-          <span className='text-xs text-zinc-400 hidden sm:block'>
+          <span className='text-xs text-[#cbb8db] hidden sm:block'>
             Press{" "}
             <span className='mx-1 rounded bg-white/10 px-1.5 py-0.5 text-white text-[10px]'>
              Ctrl+Enter
@@ -468,7 +468,7 @@ const navigate = useNavigate()
               whileTap={{ scale: 0.98 }}
               onClick={nextResult ? advance : submit}
               disabled={loading || (!nextResult && !answer.trim() && timeLeft > 0)}
-              className='ml-auto h-10 min-w-[150px] justify-center px-5 rounded-xl bg-white text-black text-sm font-semibold flex items-center gap-2 disabled:opacity-40 transition'
+              className='ml-auto h-10 min-w-[150px] justify-center px-5 rounded-xl bg-[#dbc5ff] text-[#322047] text-sm font-semibold flex items-center gap-2 disabled:opacity-40 transition'
 
               
               >

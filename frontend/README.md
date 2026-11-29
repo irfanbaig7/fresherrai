@@ -1,6 +1,6 @@
-# React + Vite
+# PrepAangan
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+PrepAangan helps job seekers practice mock interviews, improve their resumes, and plan what to learn for their next role. This folder contains the React and Vite frontend.
 
 Currently, two official plugins are available:
 

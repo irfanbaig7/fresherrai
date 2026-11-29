@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { FiCreditCard, FiLogOut, FiMenu, FiSettings } from 'react-icons/fi'
-import { GiArtificialHive } from 'react-icons/gi'
+import BrandMark from './BrandMark'
+import { brandName } from '../utils/brand'
 import { preparationTools } from '../utils/preparationTools'
 
 export default function WorkspaceNav({ user, onLogout }) {
@@ -35,8 +36,8 @@ export default function WorkspaceNav({ user, onLogout }) {
     return (
         <header className="workspace-topbar">
             <div className="workspace-topbar-inner">
-                <Link to="/dashboard" className="workspace-brand" aria-label="FresherAI dashboard">
-                    <span className="workspace-logo"><GiArtificialHive aria-hidden /></span><span>FresherAI</span>
+                <Link to="/dashboard" className="workspace-brand" aria-label={`${brandName} dashboard`}>
+                    <BrandMark className="workspace-logo" /><span>{brandName}</span>
                 </Link>
                 <nav className="workspace-tabbar" aria-label="Primary navigation">
                     <NavLink to="/dashboard" end>Overview</NavLink>

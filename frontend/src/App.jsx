@@ -4,6 +4,7 @@ import Home from './pages/Home'
 import { getCurrentUser } from './apis/user.api'
 import { useDispatch } from 'react-redux'
 import { loadResume, setResume } from './redux/resumeSlice'
+import { brandName } from './utils/brand'
 
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Scorer = lazy(() => import('./pages/Scorer'))
@@ -18,7 +19,7 @@ const CareerCoach = lazy(() => import('./pages/CareerCoach'))
 
 function Loading() {
   return <main className="grid min-h-dvh place-items-center bg-[var(--fai-canvas)] text-[var(--fai-ink)]">
-    <p role="status">Loading FresherAI…</p>
+    <p role="status">Loading {brandName}…</p>
   </main>
 }
 
@@ -71,7 +72,7 @@ function App() {
   if (sessionFailed && pathname === '/') return <Home setUser={setUser} retrySession={retrySession} />
   if (sessionFailed) return <main className="grid min-h-dvh place-items-center bg-[var(--fai-canvas)] p-4 text-[var(--fai-ink)]">
     <div role="alert" className="w-full max-w-md rounded-2xl border border-[var(--fai-line)] bg-[var(--fai-surface)] p-6">
-      <h1 className="text-lg font-semibold">FresherAI could not reach the server.</h1>
+      <h1 className="text-lg font-semibold">{brandName} could not reach the server.</h1>
       <div className="mt-3 flex flex-wrap items-center gap-4">
         <button type="button" className="min-h-11 font-semibold text-[var(--fai-accent)]" onClick={retrySession}>Try again</button>
         <Link to="/" className="underline">Back to home</Link>
@@ -130,7 +131,7 @@ function App() {
       } />
 
       <Route path="*" element={<main className="grid min-h-dvh place-items-center bg-[var(--fai-canvas)] p-4 text-[var(--fai-ink)]">
-        <div className="text-center"><h1 className="text-lg font-semibold">Page not found</h1><Link to="/" className="mt-3 inline-block underline">Go to FresherAI</Link></div>
+        <div className="text-center"><h1 className="text-lg font-semibold">Page not found</h1><Link to="/" className="mt-3 inline-block underline">Go to {brandName}</Link></div>
       </main>} />
 
    </Routes>

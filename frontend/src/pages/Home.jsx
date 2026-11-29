@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { FiArrowDown, FiArrowRight, FiCheckCircle, FiFileText, FiMap, FiMessageSquare } from 'react-icons/fi'
-import { GiArtificialHive } from 'react-icons/gi'
+import BrandMark from '../components/BrandMark'
 import LoginModel from '../components/LoginModel'
+import { brandName } from '../utils/brand'
 
 const features = [
     { icon: FiMessageSquare, title: 'Mock interviews', detail: 'Practice technical or behavioral questions, get feedback on each answer, and review a scored report.' },
@@ -19,7 +20,7 @@ function Home({ setUser, retrySession }) {
             <header className="border-b border-[var(--fai-line)] bg-[var(--fai-canvas)]">
                 <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-4 sm:px-8">
                     <a href="/" className="inline-flex items-center gap-2 text-lg font-bold tracking-tight">
-                        <span className="rounded-xl bg-[var(--fai-action)] p-2 text-[var(--fai-on-action)]"><GiArtificialHive aria-hidden /></span> FresherAI
+                        <BrandMark className="size-9 shrink-0" /> {brandName}
                     </a>
                     <div className="flex shrink-0 items-center gap-2">
                         <button type="button" onClick={openLogin} disabled={Boolean(retrySession)} className="min-h-11 rounded-xl border border-[var(--fai-line)] bg-[var(--fai-surface)] px-3 py-2 text-sm font-bold hover:border-[var(--fai-accent)] disabled:opacity-50">Log in</button>
@@ -48,13 +49,13 @@ function Home({ setUser, retrySession }) {
                             <span className="rounded-full bg-[#e9e2ff]/15 px-3 py-1 text-xs text-[#eee8ff]">Technical · Example</span>
                         </div>
                         <div className="mt-5 rounded-2xl border border-white/15 bg-white/5 p-4 sm:p-5">
-                            <p className="text-sm text-[#dfd9f8]">Backend Developer</p>
-                            <p className="mt-2 text-lg font-semibold leading-snug">How would you diagnose a slow API endpoint?</p>
+                            <p className="text-sm text-[#dfd9f8]">Frontend Engineer</p>
+                            <p className="mt-2 text-lg font-semibold leading-snug">A search page lags while you type. How would you find the cause?</p>
                             <div className="mt-4 h-1.5 rounded-full bg-white/15" aria-hidden><div className="h-full w-1/3 rounded-full bg-[#9ad5b0]" /></div>
                         </div>
                         <div className="mt-4 flex items-start gap-2 rounded-2xl bg-[#e9e2ff] p-4 text-[#32245b]">
                             <FiCheckCircle className="mt-0.5 shrink-0" aria-hidden />
-                            <p className="text-sm leading-6">Sample feedback: explain how you would measure database time separately from application time.</p>
+                            <p className="text-sm leading-6">Sample feedback: use the browser profiler to distinguish slow rendering from too many network requests.</p>
                         </div>
                     </aside>
                 </section>

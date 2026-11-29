@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { FiDownload } from 'react-icons/fi'
 import { useReactToPrint } from 'react-to-print'
 import { spendCoins } from '../../apis/user.api'
+import { brandName } from '../../utils/brand'
 
 function DownloadBtn({ docRef, setUser }) {
     const [preparing, setPreparing] = useState(false)
@@ -16,7 +17,7 @@ function DownloadBtn({ docRef, setUser }) {
             if (typeof printWindow?.print !== 'function') {
                 throw new Error('Printing is unavailable in this browser.')
             }
-            printWindow.document.title = 'FresherAI'
+            printWindow.document.title = brandName
             if (!printCharge.current) {
                 printCharge.current = spendCoins('download-pdf').then(({ interviewCoin }) => {
                     setUser((current) => current && { ...current, interviewCoin })

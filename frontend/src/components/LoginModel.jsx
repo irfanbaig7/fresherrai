@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { FiX } from 'react-icons/fi'
 import { FcGoogle } from 'react-icons/fc'
-import { GiArtificialHive } from 'react-icons/gi'
+import BrandMark from './BrandMark'
 import { signInWithPopup } from 'firebase/auth'
 import { getGoogleSignIn, isFirebaseConfigured } from '../utils/firebase'
 import api from '../utils/axios'
+import { brandName } from '../utils/brand'
 
 const googleSignInErrors = {
     'auth/configuration-not-found': 'Firebase Authentication has not been set up for this project.',
@@ -53,8 +54,8 @@ export default function LoginModel({ onClose, setUser }) {
                     className="absolute right-3 top-3 grid size-11 place-items-center rounded-xl text-[var(--fai-muted)] hover:bg-[var(--fai-accent-soft)]">
                     <FiX size={21} aria-hidden />
                 </button>
-                <span className="grid size-12 place-items-center rounded-xl bg-[var(--fai-accent-soft)] text-2xl text-[var(--fai-accent)]"><GiArtificialHive aria-hidden /></span>
-                <h2 id="login-heading" className="mt-4 text-[clamp(1.5rem,4vw,2rem)] font-extrabold leading-tight tracking-tight">Sign in to FresherAI</h2>
+                <BrandMark className="size-12" />
+                <h2 id="login-heading" className="mt-4 text-[clamp(1.5rem,4vw,2rem)] font-extrabold leading-tight tracking-tight">Sign in to {brandName}</h2>
                 <p className="mt-2 text-[.95rem] text-[var(--fai-muted)]">Access your interviews, resume, and learning plans.</p>
                 <button type="button" onClick={handleGoogleAuth} disabled={!isFirebaseConfigured || busy}
                     className="mt-6 flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-[var(--fai-line)] bg-[var(--fai-field)] px-3 py-2 text-[.95rem] font-extrabold hover:bg-[var(--fai-accent-soft)] disabled:cursor-not-allowed disabled:opacity-60">

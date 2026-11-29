@@ -16,7 +16,7 @@ export default function Settings() {
                     <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--fai-accent-soft)] text-xl text-[var(--fai-accent)]"><Icon aria-hidden /></span>
                     <div className="min-w-[10rem] flex-1">
                         <h2 id="settings-theme" className="text-lg font-extrabold">Dark mode</h2>
-                        <p id="settings-theme-description" className="mt-1 text-sm text-[var(--fai-muted)]">Applies across FresherAI on this browser.</p>
+                        <p id="settings-theme-description" className="mt-1 text-sm text-[var(--fai-muted)]">Applies across {brandName} on this browser.</p>
                     </div>
                     <button type="button" role="switch" aria-labelledby="settings-theme" aria-describedby="settings-theme-description"
                         aria-checked={dark} onClick={() => setTheme(dark ? 'light' : 'dark')}
@@ -28,3 +28,4 @@ export default function Settings() {
         </div>
     )
 }
+import { brandName } from '../utils/brand'

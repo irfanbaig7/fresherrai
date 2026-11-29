@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { GiTwoCoins } from 'react-icons/gi'
 import PricingCard from '../components/PricingCard'
 import api from '../utils/axios'
+import { brandName } from '../utils/brand'
 import { useNavigate } from 'react-router-dom'
 
 const plan = [
@@ -83,7 +84,7 @@ function Billing({ user, setUser }) {
                 key,
                 amount: result.data.order.amount,
                 currency: result.data.order.currency,
-                name: "FresherAI Demo",
+                name: `${brandName} Demo`,
                 description: `${plan.coins} test coins · no real charge`,
                 order_id: result.data.order.id,
 

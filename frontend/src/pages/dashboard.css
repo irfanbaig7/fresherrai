@@ -4,7 +4,7 @@
 .workspace-topbar-inner, .workspace-content { max-width: 88rem; margin-inline: auto; padding-inline: clamp(1rem, 4vw, 3rem); }
 .workspace-topbar-inner { display: flex; justify-content: space-between; align-items: center; min-height: 3.5rem; gap: .55rem; padding-inline: clamp(.65rem, 2vw, 1.5rem); }
 .workspace-brand { display: flex; align-items: center; gap: .45rem; font-size: 1.0625rem; font-weight: 800; letter-spacing: -.025em; }
-.workspace-logo, .workspace-avatar {
+.workspace-avatar {
     display: grid;
     flex: 0 0 auto;
     place-items: center;
@@ -13,10 +13,10 @@
     border-radius: .85rem;
     background: var(--fai-action);
     color: var(--fai-on-action);
-    font-size: 1.35rem;
+    font-size: 1rem;
+    font-weight: 850;
 }
-.workspace-logo { width: 2rem; height: 2rem; border-radius: .625rem; font-size: 1.05rem; }
-.workspace-avatar { font-size: 1rem; font-weight: 850; }
+.workspace-logo { flex: 0 0 auto; width: 2rem; height: 2rem; }
 .workspace-tabbar { display: flex; align-items: center; justify-content: center; gap: .125rem .625rem; }
 .workspace-tab-label-compact { display: none; }
 .workspace-tabbar > a {

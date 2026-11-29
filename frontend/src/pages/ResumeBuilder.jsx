@@ -46,45 +46,45 @@ export default function ResumeBuilder({ userId, setUser }) {
     return (
         <div className="fai-tool min-h-dvh">
             <ToolHeader title="Resume Builder">
-                <button type="button" onClick={preview} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-[var(--fai-line)] px-3 text-sm font-bold text-[var(--fai-accent)] hover:bg-[var(--fai-accent-soft)]">
+                <button type="button" onClick={preview} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-[var(--fai-line)] px-3 text-sm font-semibold text-[var(--fai-accent)] hover:bg-[var(--fai-accent-soft)]">
                     <FiEye aria-hidden /> Preview
                 </button>
             </ToolHeader>
             <main className="mx-auto max-w-5xl px-4 py-5 sm:px-7 sm:py-9">
                 <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] lg:gap-6">
-                    <label className="grid gap-1 text-sm font-bold lg:hidden">
+                    <label className="grid gap-1 text-sm font-semibold lg:hidden">
                         Resume section
                         <select value={step} onChange={event => setStep(Number(event.target.value))}
                             className="min-h-11 w-full rounded-xl border border-[var(--fai-line)] bg-[var(--fai-surface)] px-3 text-[var(--fai-ink)]">
                             {steps.map(({ title }, index) => <option key={title} value={index}>{title}</option>)}
                         </select>
                     </label>
-                    <nav aria-label="Resume sections" className="hidden clay-panel p-3 lg:block">
+                    <nav aria-label="Resume sections" className="hidden surface-panel p-3 lg:block">
                         {steps.map(({ title }, index) => (
                             <button key={title} type="button" onClick={() => setStep(index)} aria-current={step === index ? 'step' : undefined}
-                                className={`block min-h-11 w-full rounded-lg px-3 py-2 text-left text-sm font-bold ${step === index ? 'bg-[var(--fai-accent-soft)] text-[var(--fai-accent)]' : 'text-[var(--fai-muted)] hover:bg-[var(--fai-field)]'}`}>
+                                className={`block min-h-11 w-full rounded-lg px-3 py-2 text-left text-sm font-semibold ${step === index ? 'bg-[var(--fai-accent-soft)] text-[var(--fai-accent)]' : 'text-[var(--fai-muted)] hover:bg-[var(--fai-field)]'}`}>
                                 {title}
                             </button>
                         ))}
                     </nav>
-                    <section aria-labelledby="resume-step-heading" className="min-w-0 clay-panel p-4 sm:p-7">
+                    <section aria-labelledby="resume-step-heading" className="min-w-0 surface-panel p-4 sm:p-7">
                         <div className="mb-6">
-                            <p className="text-sm font-bold text-[var(--fai-accent)]">Step {step + 1} of {steps.length}</p>
+                            <p className="text-sm font-semibold text-[var(--fai-accent)]">Step {step + 1} of {steps.length}</p>
                             <div role="progressbar" aria-label="Resume sections" aria-valuemin={0} aria-valuemax={steps.length}
                                 aria-valuenow={step + 1} className="mb-4 mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--fai-accent-soft)]">
                                 <div className="h-full rounded-full bg-[var(--fai-accent)]" style={{ width: `${(step + 1) / steps.length * 100}%` }} />
                             </div>
-                            <h1 id="resume-step-heading" className="text-[clamp(1.65rem,3.1vw,2.4rem)] font-extrabold leading-tight">{active.title}</h1>
+                            <h1 id="resume-step-heading" className="text-[clamp(1.65rem,3.1vw,2.4rem)] font-semibold leading-tight">{active.title}</h1>
                             <p className="mt-1 text-sm text-[var(--fai-muted)]">{active.subtitle}</p>
                         </div>
                         <ResumeForm step={step + 1} data={data} setData={setData} />
                         <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--fai-line)] pt-4">
                             <button type="button" onClick={() => setStep(step - 1)} disabled={step === 0}
-                                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--fai-line)] px-3 py-2 text-sm font-bold disabled:opacity-45">
+                                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--fai-line)] px-3 py-2 text-sm font-semibold disabled:opacity-45">
                                 <FiArrowLeft aria-hidden /> Previous
                             </button>
                             <button type="button" onClick={last ? preview : () => setStep(step + 1)}
-                                className="inline-flex min-h-11 items-center gap-2 clay-button bg-[var(--fai-action)] px-3 py-2 text-sm font-bold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)]">
+                                className="inline-flex min-h-11 items-center gap-2 control-shape bg-[var(--fai-action)] px-3 py-2 text-sm font-semibold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)]">
                                 {last ? <>Preview resume <FiEye aria-hidden /></> : <>Next <FiArrowRight aria-hidden /></>}
                             </button>
                         </div>

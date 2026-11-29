@@ -25,7 +25,7 @@ function PreviewResume({ data, onBack, setUser }) {
             <div className='sticky top-0 z-20 border-b border-[var(--fai-line)] bg-[var(--fai-surface)]'>
                 <div className='mx-auto flex max-w-7xl flex-col gap-3 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5'>
                     <div>
-                        <h2 className='text-base font-bold sm:text-lg'>Resume Preview</h2>
+                        <h2 className='text-base font-semibold sm:text-lg'>Resume Preview</h2>
                         <p className='mt-0.5 text-xs text-[var(--fai-muted)] sm:text-xs'>
                             Review your resume before downloading
                         </p>
@@ -48,7 +48,7 @@ function PreviewResume({ data, onBack, setUser }) {
             <div className='bg-[var(--fai-canvas)] px-3 py-4 sm:px-6 sm:py-8'>
                 <div ref={previewRef} className='mx-auto grid justify-items-center overflow-hidden'>
                     <div style={{ zoom: scale }}>
-                        <div ref={resumeRef} className='rounded-md bg-white text-black [color-scheme:light] clay-paper'>
+                        <div ref={resumeRef} className='rounded-md bg-white text-black [color-scheme:light] resume-paper'>
                             <ATSTemplate data={data}/>
                         </div>
 

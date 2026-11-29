@@ -3,7 +3,7 @@ import { useState } from 'react'
 import maleVideo from "../../assets/male-ai.mp4"
 import femaleVideo from "../../assets/female-ai.mp4"
 import { AnimatePresence, motion } from "motion/react"
-import { FiArrowRight, FiCamera, FiCameraOff, FiClock, FiCode, FiMessageSquare, FiMic, FiMicOff } from 'react-icons/fi'
+import { FiArrowRight, FiCamera, FiCameraOff, FiClock, FiCode, FiMic, FiMicOff } from 'react-icons/fi'
 import CodeEditor from './CodeEditor'
 import Timer from './Timer'
 import { submitAnswer } from '../../apis/interview.api'
@@ -275,27 +275,24 @@ const navigate = useNavigate()
 
       {codeOpen && <CodeEditor onClose={()=>setCodeOpen(false)} onSubmitCode={handleSubmitCode} />}
 
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className='mx-auto w-full max-w-5xl clay-studio overflow-hidden grid lg:grid-cols-[minmax(0,36%)_minmax(0,64%)]'>
+      <div
+        className='mx-auto w-full max-w-6xl interview-studio overflow-hidden grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)]'>
         {/* left */}
 
-        <div className='flex flex-col border-t lg:border-t-0 lg:border-r border-white/8 p-4 sm:p-5 gap-3'>
+        <div className='flex flex-col border-t lg:border-t-0 lg:border-r border-[var(--fai-line)] p-4 sm:p-5 gap-3'>
 
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" aria-label="Microphone" aria-pressed={micOn} onClick={toggleMic}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/30 px-3 text-sm text-white hover:bg-white/10 aria-pressed:bg-white/15">
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--fai-field-border)] px-3 text-sm text-[var(--fai-ink)] hover:bg-[var(--fai-field)] aria-pressed:bg-[var(--fai-accent-soft)]">
               {showMicon ? <FiMic aria-hidden /> : <FiMicOff aria-hidden />} Microphone
             </button>
             <button type="button" aria-label="Camera" aria-pressed={cameraOn} onClick={toggleCamera}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/30 px-3 text-sm text-white hover:bg-white/10 aria-pressed:bg-white/15">
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--fai-field-border)] px-3 text-sm text-[var(--fai-ink)] hover:bg-[var(--fai-field)] aria-pressed:bg-[var(--fai-accent-soft)]">
               {cameraOn ? <FiCamera aria-hidden /> : <FiCameraOff aria-hidden />} Camera
             </button>
           </div>
-          {micOn && isAIPlaying && <p className="text-xs text-amber-200">Microphone paused while the interviewer speaks.</p>}
-          {mediaError && <p role="status" className="text-sm text-amber-200">{mediaError}</p>}
+          {micOn && isAIPlaying && <p className="text-xs text-[var(--fai-warning)]">Microphone paused while the interviewer speaks.</p>}
+          {mediaError && <p role="status" className="text-sm text-[var(--fai-warning)]">{mediaError}</p>}
 
           {/* Ai Video */}
           <div className='relative rounded-2xl overflow-hidden bg-black aspect-video'>
@@ -310,41 +307,27 @@ const navigate = useNavigate()
             />
             {isAIPlaying && (
               <div className='absolute bottom-2 left-2 flex items-center gap-1.5 bg-black/60 backdrop-blur-sm rounded-full px-2.5 py-1'>
-                <div className='flex gap-0.5 items-end h-3'>
-                  {[1, 2, 3].map(i => (
-                    <motion.div
-                      key={i}
-                      className="w-0.5 bg-white rounded-full"
-                      animate={{ height: ["4px", "12px", "4px"] }}
-                      transition={{ duration: 0.6, repeat: Infinity, delay: i * 0.15 }}
-                    />
-                  ))}
-                </div>
-                <span className='text-[10px] text-white/80'>AI Speaking</span>
+                <span className='size-2 rounded-full bg-[var(--fai-accent)]' aria-hidden />
+                <span className='text-xs text-white'>Interviewer speaking</span>
               </div>
             )}
           </div>
 
-          <div className='min-h-[52px] flex items-center'>
-            <AnimatePresence>
-              {subtitle &&
-                <motion.div
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  className='w-full rounded-xl bg-white/5 border border-white/8 px-3 py-2'>
-                  <p className="text-xs text-white/65 leading-relaxed text-center">{subtitle}</p>
-
-                </motion.div>}
-
-             
-            </AnimatePresence>
-
-            
-          </div>
+          <AnimatePresence>
+            {subtitle && (
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.16 }}
+                className='rounded-lg border border-[var(--fai-line)] px-3 py-2 text-center text-xs text-[var(--fai-muted)]'>
+                {subtitle}
+              </motion.p>
+            )}
+          </AnimatePresence>
 
 
-          <div className='relative rounded-2xl overflow-hidden clay-studio-well border border-white/8 aspect-video flex items-center justify-center'>
+          <div className='relative rounded-2xl overflow-hidden field-surface border border-[var(--fai-line)] aspect-video flex items-center justify-center'>
             {cameraOn ?
               <>
                 <video
@@ -355,15 +338,15 @@ const navigate = useNavigate()
                   className="w-full h-full object-cover scale-x-[-1]"
                 />
                 <div className='absolute top-2 left-2 bg-black/60 backdrop-blur-sm rounded-full px-2 py-0.5'>
-                <span className="text-[10px] text-white/70">You</span>
+                <span className="text-xs text-white">You</span>
                 </div>
               </>
               :
               <div className='flex flex-col items-center gap-2'>
-                <div className='w-14 h-14 rounded-full bg-white/10 border border-white/15 flex items-center justify-center'>
-                <span className='text-2xl font-bold text-white'>{user?.name?.charAt(0).toUpperCase()}</span>
+                <div className='size-12 rounded-full bg-[var(--fai-surface)] border border-[var(--fai-line)] flex items-center justify-center'>
+                <span className='text-xl font-semibold text-[var(--fai-ink)]'>{user?.name?.charAt(0).toUpperCase()}</span>
                 </div>
-                <span className='text-xs text-white/60'>{user?.name?.split(" ")[0]}</span>
+                <span className='text-xs text-[var(--fai-muted)]'>{user?.name?.split(" ")[0]}</span>
                 </div>}     
           </div>
 
@@ -377,10 +360,10 @@ const navigate = useNavigate()
           <div className='flex items-start justify-between mb-4'>
 
             <div> 
-              <h2 className='text-base sm:text-lg font-semibold text-white'>
-                AI Interview
+              <h2 className='text-lg sm:text-xl font-semibold text-[var(--fai-ink)]'>
+                AI interview
               </h2>
-              <div className='flex items-center gap-2 text-[#e2d4ed] text-xs mt-0.5'>
+              <div className='flex items-center gap-2 text-[var(--fai-muted)] text-xs mt-0.5'>
                 <FiClock size={11}/>
                 <span>{question.difficulty}</span>
 
@@ -394,36 +377,27 @@ const navigate = useNavigate()
           </div>
 
 
-          <motion.div 
-          initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-          className='relative overflow-hidden rounded-xl clay-studio-well border border-white/8 p-4 sm:p-5 mb-4'>
-            <div className='absolute inset-0 bg-gradient-to-br from-white/[0.04] via-transparent to-transparent pointer-events-none'/>
-            <div className='relative flex items-center gap-2.5 mb-3'>
-              <div className='w-8 h-8 rounded-lg bg-[#dbc5ff] text-[#322047] flex items-center justify-center shrink-0'>
-                <FiMessageSquare size={14}/>
-              </div>
-              <p className='text-xs text-[#e2d4ed]'>Question {currentIndex + 1}</p>
-            </div>
-            <p className='relative text-white text-sm sm:text-base leading-7'>
+          <div className='rounded-xl field-surface border border-[var(--fai-line)] p-4 sm:p-5 mb-4'>
+            <p className='mb-2 text-xs text-[var(--fai-muted)]'>Question {currentIndex + 1}</p>
+            <p className='text-base font-semibold leading-7'>
               {question.question}</p>
 
-          </motion.div>
+          </div>
 
           <div className='mb-3'>
-            <div className='flex justify-between text-xs text-[#e2d4ed] mb-1'>
+            <div className='flex justify-between text-xs text-[var(--fai-muted)] mb-1'>
             <span>Progress</span>
             <span>{currentIndex+1}/{interviewData.totalQuestions}</span>
             </div>
-            <div className='w-full h-1 rounded-full bg-white/10 overflow-hidden'>
-            <div className='h-full bg-white rounded-full transition-all duration-500' style={{width: `${progress}%`}} /></div>
+            <div className='w-full h-1 rounded-full bg-[var(--fai-line)] overflow-hidden'>
+            <div className='h-full bg-[var(--fai-accent)] rounded-full' style={{width: `${progress}%`}} /></div>
           </div>
 
           <div className='flex-1 flex flex-col min-h-0'>
             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor="interview-answer" className="text-sm font-medium text-[#e2d4ed]">Your answer</label>
+              <label htmlFor="interview-answer" className="text-sm font-medium text-[var(--fai-muted)]">Your answer</label>
               <button type="button" aria-haspopup="dialog" onClick={() => setCodeOpen(true)} disabled={loading || Boolean(nextResult)}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/30 px-3 text-sm text-white hover:bg-white/10 disabled:opacity-50">
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--fai-field-border)] px-3 text-sm text-[var(--fai-ink)] hover:bg-[var(--fai-field)] disabled:opacity-50">
                 <FiCode aria-hidden /> Open code editor
               </button>
             </div>
@@ -435,61 +409,56 @@ const navigate = useNavigate()
             rows={5}
             onKeyDown={(e) => { if (e.ctrlKey && e.key === "Enter") { e.preventDefault(); submit(); } }}
             placeholder='Write your answer here… or speak if mic is on'
-             className='flex-1 w-full rounded-xl clay-studio-well border border-white/8 p-4 text-sm text-white outline-none resize-none focus:border-white/25 transition placeholder:text-[#cbb8db]'/>
+             className='flex-1 w-full rounded-xl field-surface border border-[var(--fai-field-border)] p-4 text-base resize-none focus:border-[var(--fai-accent)] transition-colors placeholder:text-[var(--fai-muted)]'/>
           </div>
 
-          <div className='mt-3 min-h-[0px]'>
+          <div className='mt-3 min-h-0'>
             <AnimatePresence>
               {feedback && (
                 <motion.div 
-                initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 ,y:6}}
-                className='rounded-xl border border-green-500/20 bg-green-500/5 p-4 max-h-40 overflow-y-auto'>
-                  <p className='text-xs uppercase tracking-widest text-green-400 mb-2'>AI Feedback</p>
-                  <p className='text-sm text-[#e2d4ed] leading-6'>{feedback.feedback}</p>
+                initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.16 }}
+                  exit={{ opacity: 0 }}
+                className='feedback-note field-surface py-3 pr-4 max-h-40 overflow-y-auto'>
+                  <p className='text-xs font-semibold text-[var(--fai-accent)] mb-2'>Coach feedback</p>
+                  <p className='text-sm text-[var(--fai-muted)] leading-6'>{feedback.feedback}</p>
 
                 </motion.div>)}
             </AnimatePresence>
           </div>
 
 
-          {submitError && <p role="alert" className="mt-3 text-sm text-red-300">{submitError}</p>}
-          <div className='flex items-center justify-between mt-4 pt-3 border-t border-white/8'>
-          <span className='text-xs text-[#cbb8db] hidden sm:block'>
+          {submitError && <p role="alert" className="mt-3 text-sm text-[var(--fai-danger)]">{submitError}</p>}
+          <div className='flex items-center justify-between mt-4 pt-3 border-t border-[var(--fai-line)]'>
+          <span className='text-xs text-[var(--fai-muted)] hidden sm:block'>
             Press{" "}
-            <span className='mx-1 rounded bg-white/10 px-1.5 py-0.5 text-white text-[10px]'>
+            <kbd className='mx-1 rounded border border-[var(--fai-line)] px-1.5 py-0.5 text-xs'>
              Ctrl+Enter
-            </span>to Submit
+            </kbd>to submit
           </span>
 
-          <motion.button 
-          whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
+          <button type="button"
               onClick={nextResult ? advance : submit}
               disabled={loading || (!nextResult && !answer.trim() && timeLeft > 0)}
-              className='ml-auto h-10 min-w-[150px] justify-center px-5 rounded-xl bg-[#dbc5ff] text-[#322047] text-sm font-semibold flex items-center gap-2 disabled:opacity-40 transition'
-
-              
-              >
+              className='ml-auto min-h-11 min-w-[150px] justify-center px-5 rounded-xl bg-[var(--fai-action)] text-[var(--fai-on-action)] text-sm font-semibold flex items-center gap-2 disabled:opacity-50 transition-colors hover:bg-[var(--fai-action-hover)]'>
                  {loading ? (
                 <>
-                  <div className="w-3.5 h-3.5 rounded-full border-2 border-black border-t-transparent animate-spin" />
+                  <div className="w-3.5 h-3.5 rounded-full border-2 border-current border-t-transparent animate-spin" />
                   Submitting…
                 </>
               ) : (
-                <>{nextResult ? (nextResult.completed ? "View Report" : "Next Question") : "Submit Answer"} <FiArrowRight size={15} /></>
+                <>{nextResult ? (nextResult.completed ? "View report" : "Next question") : "Submit answer"} <FiArrowRight size={15} /></>
               )}
 
-          </motion.button>
-          
+          </button>
           </div>
 
 
         </div>
 
 
-      </motion.div>
+      </div>
 
 
 

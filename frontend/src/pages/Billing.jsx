@@ -12,10 +12,8 @@ const plan = [
         price: "Free",
         coins: 150,
         button: "Claimed Coins",
-        popular: false,
         disabled: true,
         features: [
-            "150 Interview Coins",
             "Resume Builder",
             "Resume Scorer",
             "Roadmap Generator",
@@ -26,10 +24,8 @@ const plan = [
         price: "Demo",
         coins: 300,
         button: "Open demo checkout",
-        popular: true,
         disabled: false,
         features: [
-            "300 Interview Coins",
             "Resume scoring and PDF exports",
             "Learning roadmaps and mock interviews",
         ],
@@ -136,21 +132,21 @@ function Billing({ user, setUser }) {
             <ToolHeader title="Coins & billing" />
 
             <main className="mx-auto max-w-4xl px-4 py-7 sm:px-7 sm:py-10">
-                <div className="text-center">
-                    <h1 className="text-[clamp(1.85rem,3.3vw,2.65rem)] font-extrabold">Interview Coins</h1>
+                <div className="max-w-2xl">
+                    <h1 className="text-[clamp(1.85rem,3.3vw,2.65rem)] font-semibold">Interview coins</h1>
                     <p className="mt-2 text-sm text-[var(--fai-muted)]">
                         Use coins for resume tools, interviews, learning roadmaps, job matching, and answer coaching.
                     </p>
-                    <p className="mt-2 text-sm font-semibold text-[var(--fai-accent)]">
+                    <p className="mt-2 text-sm text-[var(--fai-muted)]">
                         Demo checkout uses Razorpay Test Mode. No real money is charged.
                     </p>
-                    <p className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[var(--fai-accent-soft)] px-3 py-2 text-sm font-extrabold text-[var(--fai-accent)]">
+                    <p className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[var(--fai-accent-soft)] px-3 py-2 text-sm font-semibold text-[var(--fai-accent)]">
                         <GiTwoCoins aria-hidden /> {user?.interviewCoin ?? '—'} coins available
                     </p>
                 </div>
 
-                <details className="mt-6 clay-panel px-4">
-                    <summary className="cursor-pointer py-3 text-sm font-extrabold text-[var(--fai-accent)] focus-visible:outline-2 focus-visible:outline-[var(--fai-accent)]">Coin costs</summary>
+                <details className="mt-6 surface-panel px-4">
+                    <summary className="cursor-pointer py-3 text-sm font-semibold text-[var(--fai-accent)] focus-visible:outline-2 focus-visible:outline-[var(--fai-accent)]">Coin costs</summary>
                     <dl className="grid gap-x-6 pb-3 text-sm sm:grid-cols-2">
                         {[
                             ['PDF export', 10],
@@ -162,15 +158,15 @@ function Billing({ user, setUser }) {
                         ].map(([label, cost]) => (
                             <div key={label} className="flex items-center justify-between gap-3 border-t border-[var(--fai-line)] py-2">
                                 <dt>{label}</dt>
-                                <dd className="shrink-0 font-bold">{cost} coins</dd>
+                                <dd className="shrink-0 font-semibold">{cost} coins</dd>
                             </div>
                         ))}
                     </dl>
                 </details>
 
-                <div className="mt-6 text-center">
+                <div className="mt-6">
                     <button type="button" onClick={recoverPayment} disabled={recovering || checkingOut}
-                        className="min-h-11 rounded-xl border border-[var(--fai-line)] bg-[var(--fai-surface)] px-4 py-2 text-sm font-bold text-[var(--fai-accent)] hover:bg-[var(--fai-accent-soft)] disabled:opacity-50">
+                        className="min-h-11 rounded-xl border border-[var(--fai-line)] bg-[var(--fai-surface)] px-4 py-2 text-sm font-semibold text-[var(--fai-accent)] hover:bg-[var(--fai-accent-soft)] disabled:opacity-50">
                         {recovering ? 'Checking payment…' : recoveryCursor ? 'Check older payments' : 'Recover payment'}
                     </button>
                     {paymentMessage && <p role="status" className="mt-3 text-sm">{paymentMessage}</p>}

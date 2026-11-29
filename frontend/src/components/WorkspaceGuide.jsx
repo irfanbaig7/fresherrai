@@ -4,7 +4,7 @@ import { preparationTools } from '../utils/preparationTools'
 
 const tools = [
     {
-        title: 'Mock Interview', to: '/interview', icon: FiMic, tone: 'mint',
+        title: 'Mock Interview', to: '/interview', icon: FiMic,
         detail: 'Practice role-specific questions and get feedback.',
     },
     ...preparationTools,
@@ -15,8 +15,8 @@ export default function WorkspaceGuide({ inProgress }) {
         <>
             <section className="workspace-hero" aria-labelledby="workspace-welcome">
                 <div>
-                    <h1 id="workspace-welcome">Get ready for your next role.</h1>
-                    <p>Practice interviews, polish your resume, and plan your next move.</p>
+                    <h1 id="workspace-welcome">Interview prep</h1>
+                    <p>Choose what to work on before your next interview.</p>
                 </div>
                 <div className="workspace-hero-actions">
                     {inProgress && <Link to={`/interview/${inProgress._id}`} className="workspace-hero-resume">
@@ -29,10 +29,10 @@ export default function WorkspaceGuide({ inProgress }) {
             <section id="workspace-guide" className="workspace-guide" aria-labelledby="workspace-guide-title">
                 <h2 id="workspace-guide-title" className="workspace-section-title">Tools</h2>
                 <ul className="workspace-guide-cards">
-                    {tools.map(({ title, to, icon: Icon, tone, detail }) => (
+                    {tools.map(({ title, to, icon: Icon, detail }) => (
                         <li key={to}>
                             <Link to={to} className="workspace-feature">
-                                <span className={`workspace-tile tone-${tone}`} aria-hidden><Icon /></span>
+                                <span className="workspace-tile" aria-hidden><Icon /></span>
                                 <span className="workspace-feature-copy"><strong>{title}</strong><span>{detail}</span></span>
                                 <FiArrowRight className="workspace-feature-arrow" aria-hidden />
                             </Link>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { FiActivity, FiArrowRight, FiCheckCircle, FiClock, FiMessageSquare, FiMic } from 'react-icons/fi'
+import { FiArrowRight, FiCheckCircle, FiClock, FiMessageSquare, FiMic } from 'react-icons/fi'
 import WorkspaceNav from '../components/WorkspaceNav'
 import WorkspaceGuide from '../components/WorkspaceGuide'
 import InterviewGraph from '../components/InterviewGraph'
@@ -46,10 +46,10 @@ function Dashboard({ user, setUser }) {
     const recent = sessions.slice(0, 5)
     const inProgress = sessions.find(interview => interview.status === 'in-progress')
     const metrics = [
-        { label: 'Interviews', value: stats?.totalInterviews, icon: FiMic, tone: 'violet' },
-        { label: 'Answers submitted', value: stats?.answeredQuestions ?? sessions.reduce((sum, interview) => sum + (interview.currentQuestion ?? 0), 0), icon: FiMessageSquare, tone: 'blue' },
-        { label: 'Completed', value: stats?.completed, icon: FiCheckCircle, tone: 'mint' },
-        { label: 'Average score', value: stats?.completed ? `${Math.round(stats.averageScore)} / 100` : null, icon: FiActivity, tone: 'peach' },
+        { label: 'Interviews', value: stats?.totalInterviews },
+        { label: 'Answers submitted', value: stats?.answeredQuestions ?? sessions.reduce((sum, interview) => sum + (interview.currentQuestion ?? 0), 0) },
+        { label: 'Completed', value: stats?.completed },
+        { label: 'Average score', value: stats?.completed ? `${Math.round(stats.averageScore)} / 100` : null },
     ]
 
     return (
@@ -62,9 +62,8 @@ function Dashboard({ user, setUser }) {
                     <section id="workspace-activity" className="workspace-activity" aria-labelledby="workspace-activity-title">
                         <h2 id="workspace-activity-title" className="workspace-section-title">Your interview activity</h2>
                         <dl className="workspace-metrics">
-                            {metrics.map(({ label, value, icon: Icon, tone }) => (
+                            {metrics.map(({ label, value }) => (
                                 <div key={label} className="workspace-metric">
-                                    <span className={`workspace-tile tone-${tone}`} aria-hidden><Icon /></span>
                                     <dt>{label}</dt>
                                     <dd>{history ? (value ?? '—') : '—'}</dd>
                                 </div>
@@ -89,7 +88,7 @@ function Dashboard({ user, setUser }) {
                                     <button type="button" onClick={() => { setProblem(''); setLoading(true); setAttempt(value => value + 1) }}>Try again</button>
                                 </div>}
                                 {!loading && !problem && !recent.length && <div className="workspace-empty">
-                                    <span className="workspace-tile tone-violet"><FiMessageSquare aria-hidden /></span>
+                                    <span className="workspace-tile"><FiMessageSquare aria-hidden /></span>
                                     <div>
                                         <strong>No interviews yet</strong>
                                         <p>Start a session to see your practice history and reports here.</p>
@@ -100,7 +99,7 @@ function Dashboard({ user, setUser }) {
                                         const completed = interview.status === 'completed'
                                         return <li key={interview._id}>
                                             <Link to={`/interview/${interview._id}${completed ? '/report' : ''}`} className="workspace-row">
-                                                <span className={`workspace-tile tone-${completed ? 'mint' : 'violet'}`} aria-hidden>
+                                                <span className="workspace-tile" aria-hidden>
                                                     {completed ? <FiCheckCircle /> : <FiMic />}
                                                 </span>
                                                 <span className="workspace-row-copy">

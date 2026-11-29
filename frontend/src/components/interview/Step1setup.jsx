@@ -80,27 +80,27 @@ function Step1setup({ user, setUser }) {
         <main className="fai-tool min-h-dvh bg-[var(--fai-canvas)] px-4 py-5 text-[var(--fai-ink)] sm:px-8 sm:py-8">
             <div className="mx-auto max-w-6xl">
                 <div className="flex items-center justify-between gap-2">
-                    <Link to="/dashboard" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 text-sm font-bold text-[var(--fai-muted)] hover:bg-[var(--fai-accent-soft)]">
+                    <Link to="/dashboard" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold text-[var(--fai-muted)] hover:bg-[var(--fai-accent-soft)]">
                         <FiArrowLeft aria-hidden /> Dashboard
                     </Link>
                 </div>
                 <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-6">
-                    <aside className="clay-panel clay-stage p-6 sm:p-9">
-                        <span className="clay-chip inline-flex bg-[var(--fai-surface)] px-3 py-1.5 text-xs font-bold text-[var(--fai-accent)]">
+                    <aside className="p-1 sm:py-4">
+                        <span className="text-sm text-[var(--fai-muted)]">
                             <FiClock className="mr-1.5 mt-0.5" aria-hidden /> 6 timed questions
                         </span>
-                        <h1 className="mt-5 max-w-[16ch] text-[clamp(2rem,3.7vw,3.125rem)] font-extrabold leading-tight tracking-tight">Practice your next interview</h1>
+                        <h1 className="mt-5 max-w-[16ch] text-[clamp(2rem,3.7vw,3.125rem)] font-semibold leading-tight tracking-tight">Practice your next interview</h1>
                         <p className="mt-4 text-sm leading-6 text-[var(--fai-muted)]">Pick a role and interview type. You’ll get feedback on each answer and a report at the end.</p>
                         <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--fai-line)] pt-5">
                             <div>
                                 <div className="text-xs text-[var(--fai-muted)]">Available balance</div>
                                 <div className="mt-1 text-2xl font-semibold tabular-nums">{user?.interviewCoin ?? '—'} <span className="text-sm font-normal">coins</span></div>
                             </div>
-                            <Link to="/billing" className="clay-button border border-[var(--fai-line)] bg-[var(--fai-surface)] px-3 py-2 text-sm font-bold text-[var(--fai-accent)] hover:bg-[var(--fai-field)]">Get coins</Link>
+                            <Link to="/billing" className="control-shape border border-[var(--fai-line)] bg-[var(--fai-surface)] px-3 py-2 text-sm font-semibold text-[var(--fai-accent)] hover:bg-[var(--fai-field)]">Get coins</Link>
                         </div>
                     </aside>
-                    <form onSubmit={start} className="min-w-0 clay-panel p-5 sm:p-8">
-                        <h2 className="text-2xl font-extrabold tracking-tight">Interview setup</h2>
+                    <form onSubmit={start} className="min-w-0 surface-panel p-5 sm:p-8">
+                        <h2 className="text-2xl font-semibold tracking-tight">Interview setup</h2>
                         <div className="mt-5">
                             <label htmlFor="interview-role" className="block text-sm font-semibold">Target role</label>
                             <input id="interview-role" value={role} onChange={(event) => setRole(event.target.value)}
@@ -135,7 +135,7 @@ function Step1setup({ user, setUser }) {
                                 </div>
                                 <button type="button" role="switch" aria-label="Use Resume" aria-checked={useResume} disabled={busy}
                                     onClick={() => setUseResume(!useResume)}
-                                    className={`flex h-7 w-12 shrink-0 items-center rounded-full p-1 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60 ${useResume ? 'justify-end bg-[var(--fai-accent)]' : 'bg-[#696b84]'}`}>
+                                    className={`flex h-7 w-12 shrink-0 items-center rounded-full p-1 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60 ${useResume ? 'justify-end bg-[var(--fai-accent)]' : 'bg-[var(--fai-muted)]'}`}>
                                     <span className="h-5 w-5 rounded-full bg-white" />
                                 </button>
                             </div>
@@ -153,13 +153,13 @@ function Step1setup({ user, setUser }) {
                                     </div>
                                     {file && (
                                         <div className="min-w-0 rounded-xl border border-[var(--fai-field-border)] bg-[var(--fai-field)] p-3 sm:p-4">
-                                            <p className="flex min-w-0 items-start gap-2 text-sm font-bold">
+                                            <p className="flex min-w-0 items-start gap-2 text-sm font-semibold">
                                                 <FiFileText className="mt-1 shrink-0 text-[var(--fai-accent)]" aria-hidden />
                                                 <span className="min-w-0 break-all">{file.name}</span>
                                             </p>
                                             <p id="interview-upload-hint" className="mt-1 text-xs text-[var(--fai-muted)]">Upload this PDF before starting the interview.</p>
                                             <button type="button" onClick={uploadResume} disabled={busy} aria-describedby="interview-upload-hint"
-                                                className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 clay-button bg-[var(--fai-action)] px-4 py-2 text-base font-extrabold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)] disabled:cursor-not-allowed disabled:opacity-60">
+                                                className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 control-shape bg-[var(--fai-action)] px-4 py-2 text-base font-semibold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)] disabled:cursor-not-allowed disabled:opacity-60">
                                                 <FiUploadCloud className="shrink-0" aria-hidden /> {uploading ? 'Analyzing resume…' : 'Upload resume'}
                                             </button>
                                             <p className="mt-2 text-center text-xs text-[var(--fai-muted)]">10 coins on success</p>
@@ -172,12 +172,12 @@ function Step1setup({ user, setUser }) {
                         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--fai-line)] pt-5">
                             <span className="text-sm text-[var(--fai-muted)]">50 coins on success</span>
                             <button type="submit" disabled={busy || lowBalance || !role.trim() || (useResume && (!resume || Boolean(file)))}
-                                className="inline-flex w-full items-center justify-center gap-2 clay-button bg-[var(--fai-action)] px-5 py-3 text-sm font-semibold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">
+                                className="inline-flex w-full items-center justify-center gap-2 control-shape bg-[var(--fai-action)] px-5 py-3 text-sm font-semibold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">
                                 {starting ? 'Preparing questions…' : 'Start Interview'} <FiArrowRight aria-hidden />
                             </button>
                             {startError && <p role="alert" className="w-full text-sm text-[var(--fai-danger)]">{startError}</p>}
                             {lowBalance && <p className="w-full text-sm text-[var(--fai-muted)]">
-                                You need 50 coins to start an interview. <Link to="/billing" className="font-bold text-[var(--fai-accent)] underline">View coin options</Link>
+                                You need 50 coins to start an interview. <Link to="/billing" className="font-semibold text-[var(--fai-accent)] underline">View coin options</Link>
                             </p>}
                         </div>
                     </form>

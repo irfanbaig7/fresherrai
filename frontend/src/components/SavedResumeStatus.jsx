@@ -10,6 +10,6 @@ export default function SavedResumeStatus() {
     return <span role="status">
         Your saved resume could not be loaded.{' '}
         <button type="button" onClick={() => dispatch(loadResume())}
-            className="min-h-11 font-bold text-[var(--fai-accent)] underline">Try again</button>
+            className="min-h-11 font-semibold text-[var(--fai-accent)] underline">Try again</button>
     </span>
 }

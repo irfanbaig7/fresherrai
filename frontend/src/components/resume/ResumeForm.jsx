@@ -5,7 +5,7 @@ function Input({label, value, onChange, placeholder, type = "text"}){
     const id = useId()
     return(
         <div className='flex flex-col gap-1'>
-            <label htmlFor={id} className="text-sm font-bold text-[var(--fai-ink)]">
+            <label htmlFor={id} className="text-sm font-semibold text-[var(--fai-ink)]">
                 {label}
             </label>
             <input id={id}
@@ -23,7 +23,7 @@ function TextArea({label, value, onChange, placeholder, rows = 3}){
     const id = useId()
     return(
         <div className='flex flex-col gap-1'>
-            <label htmlFor={id} className="text-sm font-bold text-[var(--fai-ink)]">
+            <label htmlFor={id} className="text-sm font-semibold text-[var(--fai-ink)]">
                 {label}
             </label>
             <textarea id={id}
@@ -39,7 +39,7 @@ function TextArea({label, value, onChange, placeholder, rows = 3}){
 
 function EntryCard({ children, onRemove }){
     return(
-        <div className='clay-well relative rounded-2xl border border-[var(--fai-line)] p-3'>
+        <div className='field-surface relative rounded-2xl border border-[var(--fai-line)] p-3'>
             <button type="button" onClick={onRemove} aria-label="Remove entry"
             className='absolute top-2 right-2 grid size-11 place-items-center rounded-lg text-[var(--fai-muted)] hover:bg-[var(--fai-danger-bg)] hover:text-[var(--fai-danger)]'>
             <FiTrash2 size={16} aria-hidden />
@@ -147,7 +147,7 @@ function ResumeForm({step , data , setData}) {
             </EntryCard>
            ))}
 
-           <button onClick={addExp} className='flex items-center justify-center gap-1.5 w-full py-2.5 border border-dashed border-[var(--fai-line)] rounded-xl text-xs text-[var(--fai-muted)] hover:border-black/40 hover:text-[var(--fai-ink)] transition-all'>
+           <button onClick={addExp} className='flex items-center justify-center gap-1.5 w-full py-2.5 border border-dashed border-[var(--fai-line)] rounded-xl text-xs text-[var(--fai-muted)] hover:border-[var(--fai-accent)] hover:text-[var(--fai-ink)] transition-colors'>
            <FiPlus size={13} />Add Experience
            </button>
 
@@ -198,7 +198,7 @@ function ResumeForm({step , data , setData}) {
             </EntryCard>
            ))}
 
-           <button onClick={addPro} className='flex items-center justify-center gap-1.5 w-full py-2.5 border border-dashed border-[var(--fai-line)] rounded-xl text-xs text-[var(--fai-muted)] hover:border-black/40 hover:text-[var(--fai-ink)] transition-all'>
+           <button onClick={addPro} className='flex items-center justify-center gap-1.5 w-full py-2.5 border border-dashed border-[var(--fai-line)] rounded-xl text-xs text-[var(--fai-muted)] hover:border-[var(--fai-accent)] hover:text-[var(--fai-ink)] transition-colors'>
            <FiPlus size={13} />Add Project
            </button>
 
@@ -251,7 +251,7 @@ function ResumeForm({step , data , setData}) {
             </EntryCard>
            ))}
 
-           <button onClick={addEdu} className='flex items-center justify-center gap-1.5 w-full py-2.5 border border-dashed border-[var(--fai-line)] rounded-xl text-xs text-[var(--fai-muted)] hover:border-black/40 hover:text-[var(--fai-ink)] transition-all'>
+           <button onClick={addEdu} className='flex items-center justify-center gap-1.5 w-full py-2.5 border border-dashed border-[var(--fai-line)] rounded-xl text-xs text-[var(--fai-muted)] hover:border-[var(--fai-accent)] hover:text-[var(--fai-ink)] transition-colors'>
            <FiPlus size={13} />Add Education
            </button>
 

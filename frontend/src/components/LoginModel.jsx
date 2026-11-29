@@ -55,10 +55,10 @@ export default function LoginModel({ onClose, setUser }) {
                     <FiX size={21} aria-hidden />
                 </button>
                 <BrandMark className="size-12" />
-                <h2 id="login-heading" className="mt-4 text-[clamp(1.5rem,4vw,2rem)] font-extrabold leading-tight tracking-tight">Sign in to {brandName}</h2>
+                <h2 id="login-heading" className="mt-4 text-[clamp(1.5rem,4vw,2rem)] font-semibold leading-tight tracking-tight">Sign in to {brandName}</h2>
                 <p className="mt-2 text-[.95rem] text-[var(--fai-muted)]">Access your interviews, resume, and learning plans.</p>
                 <button type="button" onClick={handleGoogleAuth} disabled={!isFirebaseConfigured || busy}
-                    className="mt-6 flex clay-button min-h-12 w-full items-center justify-center gap-3 border border-[var(--fai-line)] bg-[var(--fai-field)] px-3 py-2 text-[.95rem] font-extrabold hover:bg-[var(--fai-accent-soft)] disabled:cursor-not-allowed disabled:opacity-60">
+                    className="mt-6 flex control-shape min-h-12 w-full items-center justify-center gap-3 border border-[var(--fai-line)] bg-[var(--fai-field)] px-3 py-2 text-[.95rem] font-semibold hover:bg-[var(--fai-accent-soft)] disabled:cursor-not-allowed disabled:opacity-60">
                     <FcGoogle size={20} aria-hidden /> {busy ? 'Connecting to Google…' : 'Continue with Google'}
                 </button>
                 {!isFirebaseConfigured && <p className="mt-3 text-sm text-[var(--fai-muted)]">Google sign-in is unavailable until Firebase is configured.</p>}

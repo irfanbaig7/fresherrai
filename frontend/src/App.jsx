@@ -19,7 +19,7 @@ const CareerCoach = lazy(() => import('./pages/CareerCoach'))
 
 function Loading() {
   return <main className="grid min-h-dvh place-items-center bg-[var(--fai-canvas)] text-[var(--fai-ink)]">
-    <p role="status" className="clay-chip bg-[var(--fai-surface)] px-5 py-3 font-semibold">Loading {brandName}…</p>
+    <p role="status" className="status-chip bg-[var(--fai-surface)] px-5 py-3 font-semibold">Loading {brandName}…</p>
   </main>
 }
 
@@ -71,7 +71,7 @@ function App() {
   if (loading) return <Loading />
   if (sessionFailed && pathname === '/') return <Home setUser={setUser} retrySession={retrySession} />
   if (sessionFailed) return <main className="grid min-h-dvh place-items-center bg-[var(--fai-canvas)] p-4 text-[var(--fai-ink)]">
-    <div role="alert" className="clay-panel w-full max-w-md p-6">
+    <div role="alert" className="surface-panel w-full max-w-md p-6">
       <h1 className="text-lg font-semibold">{brandName} could not reach the server.</h1>
       <div className="mt-3 flex flex-wrap items-center gap-4">
         <button type="button" className="min-h-11 font-semibold text-[var(--fai-accent)]" onClick={retrySession}>Try again</button>
@@ -131,7 +131,7 @@ function App() {
       } />
 
       <Route path="*" element={<main className="grid min-h-dvh place-items-center bg-[var(--fai-canvas)] p-4 text-[var(--fai-ink)]">
-        <div className="clay-panel p-6 text-center"><h1 className="text-lg font-semibold">Page not found</h1><Link to="/" className="mt-3 inline-block font-bold text-[var(--fai-accent)] underline">Go to {brandName}</Link></div>
+        <div className="surface-panel p-6 text-center"><h1 className="text-lg font-semibold">Page not found</h1><Link to="/" className="mt-3 inline-block font-semibold text-[var(--fai-accent)] underline">Go to {brandName}</Link></div>
       </main>} />
 
    </Routes>

@@ -1,6 +1,6 @@
-# PrepAangan
+# prepOk
 
-PrepAangan helps job seekers practice mock interviews, improve their resumes, and plan what to learn for their next role. This folder contains the React and Vite frontend.
+prepOk helps job seekers practice mock interviews, improve their resumes, and plan what to learn for their next role. This folder contains the React and Vite frontend.
 
 Currently, two official plugins are available:
 

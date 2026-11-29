@@ -1,1 +1,1 @@
-export const brandName = 'PrepAangan'
+export const brandName = 'prepOk'

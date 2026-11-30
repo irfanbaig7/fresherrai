@@ -1,0 +1,137 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+services:
+  - name: prepok-gateway
+    type: web
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    autoDeployTrigger: 'off'
+    dockerContext: ./backend
+    dockerfilePath: ./backend/gateway/Dockerfile
+    healthCheckPath: /readyz
+    envVars:
+      - key: FRONTEND_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: AUTH_SERVICE_URL
+        fromService:
+          type: pserv
+          name: prepok-auth
+          property: hostport
+      - key: RESUME_SERVICE_URL
+        fromService:
+          type: pserv
+          name: prepok-resume
+          property: hostport
+      - key: INTERVIEW_SERVICE_URL
+        fromService:
+          type: pserv
+          name: prepok-interview
+          property: hostport
+      - key: ROADMAP_SERVICE_URL
+        fromService:
+          type: pserv
+          name: prepok-roadmap
+          property: hostport
+      - key: BILLING_SERVICE_URL
+        fromService:
+          type: pserv
+          name: prepok-billing
+          property: hostport
+
+  - name: prepok-auth
+    type: pserv
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    autoDeployTrigger: 'off'
+    dockerContext: ./backend
+    dockerfilePath: ./backend/services/auth/Dockerfile
+    envVars:
+      - key: PORT
+        value: '8001'
+      - key: SESSION_SAME_SITE
+        value: lax
+      - key: REDIS_URL
+        sync: false
+      - key: MONGODB_URL
+        sync: false
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
+
+  - name: prepok-resume
+    type: pserv
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    autoDeployTrigger: 'off'
+    dockerContext: ./backend
+    dockerfilePath: ./backend/services/resume/Dockerfile
+    envVars:
+      - key: PORT
+        value: '8002'
+      - key: REDIS_URL
+        sync: false
+      - key: MONGODB_URL
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+
+  - name: prepok-interview
+    type: pserv
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    autoDeployTrigger: 'off'
+    dockerContext: ./backend
+    dockerfilePath: ./backend/services/interview/Dockerfile
+    envVars:
+      - key: PORT
+        value: '8003'
+      - key: REDIS_URL
+        sync: false
+      - key: MONGODB_URL
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+
+  - name: prepok-roadmap
+    type: pserv
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    autoDeployTrigger: 'off'
+    dockerContext: ./backend
+    dockerfilePath: ./backend/services/roadmap/Dockerfile
+    envVars:
+      - key: PORT
+        value: '8004'
+      - key: REDIS_URL
+        sync: false
+      - key: MONGODB_URL
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+
+  - name: prepok-billing
+    type: pserv
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    autoDeployTrigger: 'off'
+    dockerContext: ./backend
+    dockerfilePath: ./backend/services/billing/Dockerfile
+    envVars:
+      - key: PORT
+        value: '8005'
+      - key: REDIS_URL
+        sync: false
+      - key: MONGODB_URL
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false

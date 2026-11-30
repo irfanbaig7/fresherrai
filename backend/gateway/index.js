@@ -13,6 +13,14 @@ import { limitActions } from "./middleware/actionLimit.js"
 import redis from "../shared/redis/redis.js"
 const app = express()
 
+const services = ["AUTH", "RESUME", "INTERVIEW", "ROADMAP", "BILLING"]
+const serviceUrls = Object.fromEntries(services.map(service => {
+    const key = `${service}_SERVICE_URL`
+    const address = process.env[key]?.trim()
+    if (!address) throw new Error(`${key} is required.`)
+    return [service, address.includes("://") ? address : `http://${address}`]
+}))
+
 app.use(cors({
     origin:process.env.FRONTEND_URL,
     credentials:true
@@ -20,7 +28,7 @@ app.use(cors({
 
 app.use(morgan("dev"))
 app.use(cookieParser())
-app.post("/api/billing/webhook", proxy(process.env.BILLING_SERVICE_URL, {
+app.post("/api/billing/webhook", proxy(serviceUrls.BILLING, {
     parseReqBody: false,
     proxyReqPathResolver: () => "/webhook",
 }))
@@ -29,9 +37,8 @@ app.use(express.json())
 const PORT = process.env.PORT || 6000
 
 app.get("/readyz", async (_req, res) => {
-    const upstreams = ["AUTH", "RESUME", "INTERVIEW", "ROADMAP", "BILLING"]
-    const checks = await Promise.allSettled(upstreams.map(async service => {
-        const url = new URL("/readyz", process.env[`${service}_SERVICE_URL`])
+    const checks = await Promise.allSettled(Object.values(serviceUrls).map(async serviceUrl => {
+        const url = new URL("/readyz", serviceUrl)
         const response = await fetch(url, { signal: AbortSignal.timeout(1500) })
         await response.body?.cancel()
         return response.ok
@@ -41,14 +48,14 @@ app.get("/readyz", async (_req, res) => {
 })
 
 
-app.use("/api/auth" , proxy(process.env.AUTH_SERVICE_URL))
+app.use("/api/auth" , proxy(serviceUrls.AUTH))
 const limitAiActions = limitActions("ai", 30, 3600)
 const limitBillingActions = limitActions("billing", 12, 900)
-app.use("/api/resume", isAuth, limitAiActions, proxyWithHeaders(process.env.RESUME_SERVICE_URL, { limit: "21mb" }))
-app.use("/api/interview", isAuth, limitAiActions, proxyWithHeaders(process.env.INTERVIEW_SERVICE_URL))
-app.use("/api/roadmap", isAuth, limitAiActions, proxyWithHeaders(process.env.ROADMAP_SERVICE_URL))
-app.use("/api/billing", isAuth, limitBillingActions, proxyWithHeaders(process.env.BILLING_SERVICE_URL))
-const proxyCurrentSession = proxy(process.env.AUTH_SERVICE_URL, { proxyReqPathResolver: () => "/current-session" })
+app.use("/api/resume", isAuth, limitAiActions, proxyWithHeaders(serviceUrls.RESUME, { limit: "21mb" }))
+app.use("/api/interview", isAuth, limitAiActions, proxyWithHeaders(serviceUrls.INTERVIEW))
+app.use("/api/roadmap", isAuth, limitAiActions, proxyWithHeaders(serviceUrls.ROADMAP))
+app.use("/api/billing", isAuth, limitBillingActions, proxyWithHeaders(serviceUrls.BILLING))
+const proxyCurrentSession = proxy(serviceUrls.AUTH, { proxyReqPathResolver: () => "/current-session" })
 app.get("/api/me", optionalAuth, (req, res, next) =>
     req.user ? proxyCurrentSession(req, res, next) : getCurrentUser(req, res))
 

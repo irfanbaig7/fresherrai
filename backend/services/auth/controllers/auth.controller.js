@@ -6,6 +6,12 @@ import { app } from "../configs/firebase.js";
 import User from "../model/user.model.js";
 import  redis from "../../../shared/redis/redis.js";
 
+const sessionCookie = {
+  httpOnly: true,
+  secure: true,
+  sameSite: process.env.SESSION_SAME_SITE === "lax" ? "lax" : "none",
+};
+
 export async function currentSession(req, res) {
     try {
         const user = await User.findById(req.headers["x-user-id"]).select("name email interviewCoin").lean();
@@ -60,9 +66,7 @@ export const login = async (req, res) => {
       }),"EX", 60 * 60 * 24 * 7);
 
     res.cookie( "session", sessionId,{
-        httpOnly: true,
-        secure: true,
-        sameSite: "none",
+        ...sessionCookie,
         maxAge:1000 * 60 * 60 * 24 * 7,
       }
     );
@@ -86,11 +90,7 @@ export const logout = async (req, res) => {
       await redis.del(`session:${sessionId}`);
     }
 
-    res.clearCookie("session", {
-      httpOnly: true,
-      secure: true,
-      sameSite: "none",
-    });
+    res.clearCookie("session", sessionCookie);
 
     return res.json({
       success: true,

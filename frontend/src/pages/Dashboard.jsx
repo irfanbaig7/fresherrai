@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { FiArrowRight, FiCheckCircle, FiClock, FiMessageSquare, FiMic } from 'react-icons/fi'
+import { FiArrowRight, FiCheckCircle, FiMessageSquare, FiMic } from 'react-icons/fi'
 import WorkspaceNav from '../components/WorkspaceNav'
 import WorkspaceGuide from '../components/WorkspaceGuide'
-import InterviewGraph from '../components/InterviewGraph'
+import InterviewPerformance from '../components/InterviewPerformance'
 import { getAllInterviews } from '../apis/interview.api'
 import api from '../utils/axios'
 import './dashboard.css'
@@ -71,46 +71,45 @@ function Dashboard({ user, setUser }) {
                         </dl>
 
                         <div className="workspace-columns">
-                            {stats?.completed > 0 && <section aria-labelledby="interview-performance" className="workspace-performance">
+                            {stats && <section aria-labelledby="interview-performance" className="workspace-performance">
                                 <h3 id="interview-performance">Interview performance</h3>
-                                <InterviewGraph technicalData={history.technicalData ?? []} hrData={history.hrData ?? []}
+                                <InterviewPerformance technicalData={history.technicalData ?? []} hrData={history.hrData ?? []}
                                     technicalCount={history.technicalCount ?? 0} hrCount={history.hrCount ?? 0} />
                             </section>}
 
-                            <section className="workspace-panel" aria-labelledby="recent-interviews">
-                                <div className="workspace-panel-heading">
-                                    <h3 id="recent-interviews">Recent interviews</h3>
-                                    <FiClock aria-hidden />
+                            <section aria-labelledby="recent-interviews">
+                                <h3 id="recent-interviews">Recent interviews</h3>
+                                <div className="workspace-panel">
+                                    {loading && <p role="status" className="workspace-note">Loading interview history…</p>}
+                                    {problem && <div role="alert" className="workspace-error workspace-retry">
+                                        {problem}
+                                        <button type="button" onClick={() => { setProblem(''); setLoading(true); setAttempt(value => value + 1) }}>Try again</button>
+                                    </div>}
+                                    {!loading && !problem && !recent.length && <div className="workspace-empty">
+                                        <span className="workspace-tile"><FiMessageSquare aria-hidden /></span>
+                                        <div>
+                                            <strong>No interviews yet</strong>
+                                            <p>Start a session to see your practice history and reports here.</p>
+                                        </div>
+                                    </div>}
+                                    {!!recent.length && <ul className="workspace-history">
+                                        {recent.map((interview) => {
+                                            const completed = interview.status === 'completed'
+                                            return <li key={interview._id}>
+                                                <Link to={`/interview/${interview._id}${completed ? '/report' : ''}`} className="workspace-row">
+                                                    <span className="workspace-tile" aria-hidden>
+                                                        {completed ? <FiCheckCircle /> : <FiMic />}
+                                                    </span>
+                                                    <span className="workspace-row-copy">
+                                                        <strong>{interview.role}</strong>
+                                                        <span>{interview.type === 'hr' ? 'Behavioral' : 'Technical'} · {completed ? 'Completed' : 'In progress'}</span>
+                                                    </span>
+                                                    <span className="workspace-row-action">{completed ? 'View report' : 'Resume'} <FiArrowRight aria-hidden /></span>
+                                                </Link>
+                                            </li>
+                                        })}
+                                    </ul>}
                                 </div>
-                                {loading && <p role="status" className="workspace-note">Loading interview history…</p>}
-                                {problem && <div role="alert" className="workspace-error workspace-retry">
-                                    {problem}
-                                    <button type="button" onClick={() => { setProblem(''); setLoading(true); setAttempt(value => value + 1) }}>Try again</button>
-                                </div>}
-                                {!loading && !problem && !recent.length && <div className="workspace-empty">
-                                    <span className="workspace-tile"><FiMessageSquare aria-hidden /></span>
-                                    <div>
-                                        <strong>No interviews yet</strong>
-                                        <p>Start a session to see your practice history and reports here.</p>
-                                    </div>
-                                </div>}
-                                {!!recent.length && <ul className="workspace-history">
-                                    {recent.map((interview) => {
-                                        const completed = interview.status === 'completed'
-                                        return <li key={interview._id}>
-                                            <Link to={`/interview/${interview._id}${completed ? '/report' : ''}`} className="workspace-row">
-                                                <span className="workspace-tile" aria-hidden>
-                                                    {completed ? <FiCheckCircle /> : <FiMic />}
-                                                </span>
-                                                <span className="workspace-row-copy">
-                                                    <strong>{interview.role}</strong>
-                                                    <span>{interview.type === 'hr' ? 'Behavioral' : 'Technical'} · {completed ? 'Completed' : 'In progress'}</span>
-                                                </span>
-                                                <span className="workspace-row-action">{completed ? 'View report' : 'Resume'} <FiArrowRight aria-hidden /></span>
-                                            </Link>
-                                        </li>
-                                    })}
-                                </ul>}
                             </section>
                         </div>
                     </section>

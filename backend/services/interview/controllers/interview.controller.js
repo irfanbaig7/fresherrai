@@ -231,6 +231,10 @@ export const getInterview = async (req, res) => {
         const userId = req.headers["x-user-id"]
         const { id } = req.params
 
+        if (!/^[a-f0-9]{24}$/i.test(id)) {
+            return res.status(404).json({ success: false, message: "Interview not found" });
+        }
+
         const interview = await Interview.findOne({
             _id: id,
             userId

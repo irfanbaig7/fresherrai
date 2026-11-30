@@ -7,64 +7,27 @@ const BASE_URL = "https://www.googleapis.com/youtube/v3/search"
 
 
 const searchVideo = async (topic) => {
+  const key = process.env.YOUTUBE_API_KEY?.trim()
+  if (!key) return null
+
   try {
-    let query = `Virtual Code ${topic}`
-    let { data } = await axios.get(BASE_URL, {
+    const { data } = await axios.get(BASE_URL, {
       timeout: 8000,
       params: {
-        key: process.env.YOUTUBE_API_KEY,
+        key,
         part: "snippet",
-        q: query,
+        q: `${topic} tutorial`,
         maxResults: 1,
         type: "video",
+        safeSearch: "moderate",
       },
     })
 
-    if (data.items.length > 0) {
-      const video = data.items[0];
-
-      if (
-        video.snippet.channelTitle
-          .toLowerCase()
-          .includes("virtual code")
-      ) {
-        return {
-          title: video.snippet.title,
-          channel: video.snippet.channelTitle,
-          url: `https://www.youtube.com/watch?v=${video.id.videoId}`,
-        };
-      }
-    }
-
-
-     query = `${topic} tutorial`;
-
-     ({ data } = await axios.get(BASE_URL, {
-      timeout: 8000,
-      params: {
-        key: process.env.YOUTUBE_API_KEY,
-        part: "snippet",
-        q: query,
-        maxResults: 1,
-        type: "video",
-      },
-    }))
-
-    if (data.items.length > 0) {
-      const video = data.items[0];
-
-        return {
-          title: video.snippet.title,
-          channel: video.snippet.channelTitle,
-          url: `https://www.youtube.com/watch?v=${video.id.videoId}`,
-        };
-      }
-    
-      return null
-
+    const videoId = data.items?.[0]?.id?.videoId
+    return typeof videoId === 'string' && /^[\w-]{11}$/.test(videoId)
+      ? { url: `https://www.youtube.com/watch?v=${videoId}` }
+      : null
   } catch (error) {
-
-
     console.warn("YouTube suggestions unavailable:", error.response?.status ?? error.code ?? "request failed")
     return null;
 

@@ -1,14 +1,14 @@
-FROM node
+FROM node:22-bookworm-slim
 
 WORKDIR /app
 
 COPY package*json ./
 
-RUN npm install
+RUN npm ci --omit=dev
 
 COPY ./services/roadmap/package*json ./services/roadmap/
 
-RUN cd services/roadmap && npm install
+RUN npm ci --prefix services/roadmap --omit=dev
 
 COPY services/roadmap ./services/roadmap
 

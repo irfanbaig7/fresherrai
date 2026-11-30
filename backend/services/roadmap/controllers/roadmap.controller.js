@@ -99,6 +99,10 @@ export const getRoadmapbyId = async (req,res) => {
         const {id} = req.params;
         const userId = req.headers["x-user-id"];
 
+        if (!/^[a-f0-9]{24}$/i.test(id)) {
+            return res.status(404).json({ success: false, message: "Roadmap not found" });
+        }
+
         const cache = await redis.get(`roadmap:${id}`)
         if(cache && JSON.parse(cache).userId === userId){
             return res.json({

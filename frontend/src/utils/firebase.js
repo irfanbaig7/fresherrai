@@ -1,6 +1,6 @@
 
-import { getApps, initializeApp } from "firebase/app";
-import {getAuth, GoogleAuthProvider} from "firebase/auth"
+import { getApps, initializeApp } from "@firebase/app";
+import { getAuth, GoogleAuthProvider } from "@firebase/auth";
 const apiKey = import.meta.env.VITE_FIREBASE_APIKEY?.trim();
 export const isFirebaseConfigured = /^AIza[\w-]{35}$/.test(apiKey ?? "");
 

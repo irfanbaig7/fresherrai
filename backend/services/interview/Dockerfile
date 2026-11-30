@@ -1,14 +1,14 @@
-FROM node
+FROM node:22-bookworm-slim
 
 WORKDIR /app
 
 COPY package*json ./
 
-RUN npm install
+RUN npm ci --omit=dev
 
 COPY ./services/interview/package*json ./services/interview/
 
-RUN cd services/interview && npm install
+RUN npm ci --prefix services/interview --omit=dev
 
 COPY services/interview ./services/interview
 

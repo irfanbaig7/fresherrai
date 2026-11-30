@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { FiArrowDown, FiArrowRight, FiFileText, FiMap, FiMessageSquare, FiTarget } from 'react-icons/fi'
 import BrandMark from '../components/BrandMark'
-import LoginModel from '../components/LoginModel'
 import { brandName } from '../utils/brand'
+
+const LoginModel = lazy(() => import('../components/LoginModel'))
 
 const features = [
     { icon: FiMessageSquare, title: 'Mock interviews', detail: 'Practice technical or behavioral questions, get feedback on each answer, and review a scored report.' },
@@ -73,7 +74,9 @@ function Home({ setUser, retrySession }) {
                     </div>
                 </section>
             </main>
-            {showLogin && <LoginModel onClose={() => setShowLogin(false)} setUser={setUser} />}
+            {showLogin && <Suspense fallback={<p role="status" className="fixed bottom-4 right-4 surface-panel p-3">Opening sign-in…</p>}>
+                <LoginModel onClose={() => setShowLogin(false)} setUser={setUser} />
+            </Suspense>}
         </div>
     )
 }

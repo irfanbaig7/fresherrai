@@ -2,109 +2,53 @@ import { HumanMessage, SystemMessage } from "@langchain/core/messages";
 import llm from "../configs/llm.js";
 import searchVideo from "../configs/youtube.js";
 
-
-const resourceAgent = async (state) => {
+async function findArticles(modules) {
     try {
-        const roadmap = state.roadmap
-        const moduleTitles = roadmap.modules.map((module) => module.title).join("\n");
+        const response = await llm([
+            new SystemMessage(
+                'Find an official documentation link or a reputable learning article for each module. ' +
+                'Keep the module titles unchanged and omit links you are unsure about. ' +
+                'Return a JSON object with a "resources" array of objects with "title" and "article" strings.'
+            ),
+            new HumanMessage(JSON.stringify(modules.map(({ title }) => title))),
+        ]);
 
-        const docsResponse = await llm([
-            new SystemMessage(`
-You are an expert software engineer.
+        const articles = new Map();
+        const { resources } = JSON.parse(response.content);
+        if (!Array.isArray(resources)) return articles;
 
-For every module below return the official documentation.
-
-Rules:
-
-1. Prefer official documentation.
-2. If official documentation does not exist, return the best learning article.
-3. Return ONLY valid JSON.
-4. Do not explain anything.
-5. Keep the same title.
-
-Return format:
-
-{ "resources": [
-  {
-    "title":"",
-    "article":""
-  }
-] }
-`), new HumanMessage(`Modules: ${moduleTitles}`)
-        ])
-
-        let docs = [];
-
-        try {
-
-            docs = JSON.parse(
-                docsResponse.content
-                    .replace(/```json/g, "")
-                    .replace(/```/g, "")
-                    .trim()
-            ).resources ?? [];
-
-        } catch {
-
-            docs = [];
-
-        }
-
-        const docsMap = new Map()
-
-        docs.forEach((item) => {
-
-            if (typeof item.title === "string" && typeof item.article === "string" &&
-                /^https?:\/\//i.test(item.article)) {
-                docsMap.set(item.title.toLowerCase(), item.article);
+        for (const item of resources) {
+            if (typeof item?.title !== "string" || typeof item.article !== "string") continue;
+            const url = URL.parse(item.article.trim());
+            if (url && (url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password) {
+                articles.set(item.title.trim().toLowerCase(), url.href);
             }
-
-    });
-
-    roadmap.modules = await Promise.all(
-
-      roadmap.modules.map(async (module) => {
-
-        let video = null;
-
-        try {
-
-          video = await searchVideo(module.title);
-
-        } catch (err) {
-
-          console.log(err.message);
-
         }
-
-        return {
-
-          ...module,
-
-          youtube: video?.url || "",
-
-          article:
-            docsMap.get(module.title.toLowerCase()) || "",
-
-        };
-
-      })
-
-    );
-
-     return {
-
-      ...state,
-
-      roadmap,
-
-    };
-
+        return articles;
     } catch (error) {
- console.log(error);
-
-    return state;
+        console.warn("Roadmap articles unavailable:", error.name, error.status ?? "");
+        return new Map();
     }
 }
 
-export default resourceAgent
+export default async function resourceAgent(state) {
+    const { roadmap } = state;
+    if (!roadmap?.modules?.length) return state;
+
+    const [articles, videos] = await Promise.all([
+        findArticles(roadmap.modules),
+        Promise.all(roadmap.modules.map(({ title }) => searchVideo(title))),
+    ]);
+
+    return {
+        ...state,
+        roadmap: {
+            ...roadmap,
+            modules: roadmap.modules.map((module, index) => ({
+                ...module,
+                youtube: videos[index]?.url ?? "",
+                article: articles.get(module.title.trim().toLowerCase()) ?? "",
+            })),
+        },
+    };
+}

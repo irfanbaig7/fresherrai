@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FiArrowRight, FiCopy, FiMessageSquare, FiTarget } from 'react-icons/fi'
 import { useSelector } from 'react-redux'
@@ -14,6 +14,7 @@ const tools = {
         description: 'Get a match score, see which skills you can highlight, and spot gaps before applying.',
         action: 'Analyze job match',
         scoreLabel: 'Job match score',
+        scoreNote: 'Based on the job description and experience you provided.',
         icon: FiTarget,
         fields: [
             { name: 'jobDescription', label: 'Job description', hint: 'Paste the responsibilities and requirements for the role.', min: 40, max: 8000, rows: 7 },
@@ -26,6 +27,7 @@ const tools = {
         description: 'Get feedback on Situation, Task, Action, and Result, plus a revised answer and follow-up questions.',
         action: 'Coach my answer',
         scoreLabel: 'Answer score',
+        scoreNote: 'Based on how clearly your draft covers each STAR step.',
         icon: FiMessageSquare,
         fields: [
             { name: 'question', label: 'Interview question', hint: 'For example, tell me about a time you handled a difficult deadline.', min: 10, max: 500, rows: 2 },
@@ -53,11 +55,12 @@ function Feedback({ tool, result, jobMatch, resultRef }) {
     }
 
     return (
-        <section ref={resultRef} tabIndex={-1} aria-labelledby="coach-feedback" className="scroll-mt-6 surface-panel p-5 sm:p-7">
+        <section ref={resultRef} tabIndex={-1} aria-labelledby="coach-feedback" className="scroll-mt-20 surface-panel p-5 sm:p-7">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h2 id="coach-feedback" className="text-xl font-semibold">{tool.scoreLabel}</h2>
                     <p className="mt-2 text-4xl font-semibold tabular-nums text-[var(--fai-accent)]">{result.score}<span className="text-base text-[var(--fai-muted)]"> / 100</span></p>
+                    <p className="mt-2 text-sm text-[var(--fai-muted)]">{tool.scoreNote}</p>
                 </div>
                 <button type="button" onClick={copyFeedback} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--fai-line)] px-3 text-sm font-semibold text-[var(--fai-accent)] hover:bg-[var(--fai-accent-soft)]">
                     <FiCopy aria-hidden /> Copy feedback
@@ -110,18 +113,20 @@ export default function CareerCoach({ mode, user, setUser }) {
     const valid = fields.every(({ name, min }) => (values[name]?.trim().length ?? 0) >= min)
     const lowBalance = Number.isFinite(user.interviewCoin) && user.interviewCoin < COST
 
+    useEffect(() => {
+        if (result) resultRef.current?.focus()
+    }, [result])
+
     async function handleSubmit(event) {
         event.preventDefault()
         if (!valid || busy || lowBalance) return
         setBusy(true)
         setError('')
-        setResult(null)
         try {
             const input = Object.fromEntries(fields.map(({ name }) => [name, values[name].trim()]))
             const { data } = await api.post('/api/resume/' + mode, jobMatch ? { ...input, useSavedResume: saved } : input)
             setResult(data.data)
             setUser(current => current && { ...current, interviewCoin: data.interviewCoin })
-            requestAnimationFrame(() => resultRef.current?.focus())
         } catch (cause) {
             setError(cause.response?.data?.message ?? 'Could not reach the AI coach. Check your connection and try again.')
         } finally {
@@ -141,6 +146,7 @@ export default function CareerCoach({ mode, user, setUser }) {
                     <span className="inline-flex text-[var(--fai-muted)]"><Icon size={18} aria-hidden /></span>
                     <h1 className="mt-4 text-[clamp(1.85rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{tool.headline}</h1>
                     <p className="mt-3 max-w-[42ch] leading-7 text-[var(--fai-muted)]">{tool.description}</p>
+                    {result && <p className="mt-3 max-w-[42ch] text-sm text-[var(--fai-muted)]">Copy your feedback to keep it after leaving this page.</p>}
                     <Link to={jobMatch ? '/star-coach' : '/job-match'} className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--fai-accent)]">
                         {jobMatch ? 'Try AI STAR Coach' : 'Try AI Job Match'} <FiArrowRight aria-hidden />
                     </Link>
@@ -159,10 +165,13 @@ export default function CareerCoach({ mode, user, setUser }) {
                             {fields.map(({ name, label, hint, min, max, rows }) => (
                                 <div key={name}>
                                     <label htmlFor={name} className="block font-semibold">{label}</label>
-                                    <p id={name + '-hint'} className="mt-1 text-sm text-[var(--fai-muted)]">{hint} Minimum {min} characters.</p>
-                                    <textarea id={name} minLength={min} maxLength={max} rows={rows} required aria-describedby={name + '-hint'}
+                                    <p id={name + '-hint'} className="mt-1 text-sm text-[var(--fai-muted)]">{hint}</p>
+                                    <textarea id={name} minLength={min} maxLength={max} rows={rows} required aria-describedby={`${name}-hint ${name}-length`}
                                         value={values[name] ?? ''} onChange={event => setValues(current => ({ ...current, [name]: event.target.value }))}
                                         className="mt-2 w-full resize-y rounded-xl border border-[var(--fai-field-border)] bg-[var(--fai-field)] px-3 py-2 text-base" />
+                                    <p id={name + '-length'} className="text-xs tabular-nums text-[var(--fai-muted)]">
+                                        {values[name]?.trim().length ?? 0} characters · {min} minimum
+                                    </p>
                                 </div>
                             ))}
                         </fieldset>

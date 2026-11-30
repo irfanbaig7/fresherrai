@@ -6,6 +6,38 @@ import api from '../utils/axios'
 import { brandName } from '../utils/brand'
 import { useNavigate } from 'react-router-dom'
 
+let checkoutScript
+
+function loadCheckout() {
+    if (typeof window.Razorpay === 'function') return Promise.resolve(window.Razorpay)
+    if (checkoutScript) return checkoutScript
+
+    checkoutScript = new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = 'https://checkout.razorpay.com/v1/checkout.js'
+        const timeout = window.setTimeout(fail, 12000)
+
+        function fail() {
+            window.clearTimeout(timeout)
+            script.remove()
+            reject(new Error('Checkout could not load'))
+        }
+
+        script.onerror = fail
+        script.onload = () => {
+            window.clearTimeout(timeout)
+            if (typeof window.Razorpay === 'function') resolve(window.Razorpay)
+            else fail()
+        }
+        document.head.append(script)
+    }).catch((error) => {
+        checkoutScript = null
+        throw error
+    })
+
+    return checkoutScript
+}
+
 const plan = [
     {
         title: "Free",
@@ -63,9 +95,9 @@ function Billing({ user, setUser }) {
 
     const handlePayment = async (plan) => {
         if (plan.disabled || checkingOut || recovering) return
-        const key = import.meta.env.VITE_RAZORPAY_KEY_ID
-        if (!key?.startsWith('rzp_test_') || typeof window.Razorpay !== 'function') {
-            setPaymentMessage('Demo checkout is unavailable. Refresh the page and try again.')
+        const key = import.meta.env.VITE_RAZORPAY_KEY_ID?.trim()
+        if (!key?.startsWith('rzp_test_')) {
+            setPaymentMessage('Demo checkout is unavailable.')
             return
         }
         setCheckingOut(true)
@@ -73,6 +105,7 @@ function Billing({ user, setUser }) {
         setPaymentMessage('')
         let verifying = false
         try {
+            const Razorpay = await loadCheckout()
             const result = await api.post("/api/billing/create",
                 { planId: plan.title.toLowerCase() })
 
@@ -115,7 +148,7 @@ function Billing({ user, setUser }) {
             }
 
 
-            const razorpay = new window.Razorpay(options);
+            const razorpay = new Razorpay(options)
             razorpay.on('payment.failed', () => {
                 setPaymentMessage('Payment did not go through. You can retry in checkout.')
             })

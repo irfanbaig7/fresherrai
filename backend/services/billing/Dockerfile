@@ -1,14 +1,14 @@
-FROM node
+FROM node:22-bookworm-slim
 
 WORKDIR /app
 
 COPY package*json ./
 
-RUN npm install
+RUN npm ci --omit=dev
 
 COPY ./services/billing/package*json ./services/billing/
 
-RUN cd services/billing && npm install
+RUN npm ci --prefix services/billing --omit=dev
 
 COPY services/billing ./services/billing
 

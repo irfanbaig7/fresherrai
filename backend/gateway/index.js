@@ -1,4 +1,6 @@
 import "dotenv/config"
+import { existsSync } from "node:fs"
+import { join, resolve } from "node:path"
 import express from "express"
 import proxy from "express-http-proxy"
 import cors from "cors"
@@ -26,10 +28,6 @@ app.use(express.json())
 
 const PORT = process.env.PORT || 6000
 
-app.get("/" , (req,res)=>{
-    res.send("Hello from Gateway")
-})
-
 app.get("/readyz", async (_req, res) => {
     const upstreams = ["AUTH", "RESUME", "INTERVIEW", "ROADMAP", "BILLING"]
     const checks = await Promise.allSettled(upstreams.map(async service => {
@@ -54,9 +52,25 @@ const proxyCurrentSession = proxy(process.env.AUTH_SERVICE_URL, { proxyReqPathRe
 app.get("/api/me", optionalAuth, (req, res, next) =>
     req.user ? proxyCurrentSession(req, res, next) : getCurrentUser(req, res))
 
+app.use("/api", (_req, res) => res.status(404).json({ message: "API route not found." }))
 
+if (process.env.PREPOK_FRONTEND_DIR) {
+    const frontendDir = resolve(process.env.PREPOK_FRONTEND_DIR)
+    const indexFile = join(frontendDir, "index.html")
+    if (!existsSync(indexFile)) {
+        throw new Error("PREPOK_FRONTEND_DIR must point to a built prepOk frontend.")
+    }
 
-
+    app.use("/assets", express.static(join(frontendDir, "assets"), { immutable: true, maxAge: "1y" }))
+    app.use("/assets", (_req, res) => res.sendStatus(404))
+    app.use(express.static(frontendDir, { index: false }))
+    app.get("/{*path}", (req, res, next) => {
+        if (!req.get("Accept")?.includes("text/html")) return next()
+        return res.sendFile(indexFile, { headers: { "Cache-Control": "no-cache" } })
+    })
+} else {
+    app.get("/", (_req, res) => res.send("Hello from Gateway"))
+}
 
 app.listen(PORT , ()=>{
     console.log(`Gateway Started on ${PORT}`)

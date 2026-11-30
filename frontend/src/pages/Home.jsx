@@ -61,7 +61,7 @@ function Home({ setUser, retrySession }) {
                 <section id="tools" className="border-t border-[var(--fai-line)]">
                     <div className="mx-auto max-w-6xl px-5 py-9 sm:px-8 sm:py-12">
                         <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Tools for interview prep</h2>
-                        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="landing-tools mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                             {features.map(({ icon: Icon, title, detail }) => (
                                 <article key={title} className="surface-panel p-5">
                                     <span className="inline-flex text-[var(--fai-muted)]"><Icon size={18} strokeWidth={1.5} aria-hidden /></span>

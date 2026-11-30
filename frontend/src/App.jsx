@@ -14,7 +14,6 @@ const InterviewPage = lazy(() => import('./pages/InterviewPage'))
 const InterviewReport = lazy(() => import('./pages/InterviewReport'))
 const Roadmap = lazy(() => import('./pages/Roadmap'))
 const Billing = lazy(() => import('./pages/Billing'))
-const Settings = lazy(() => import('./pages/Settings'))
 const CareerCoach = lazy(() => import('./pages/CareerCoach'))
 
 function Loading() {
@@ -121,7 +120,7 @@ function App() {
       user ? <Billing user={user} setUser={setUser}/> 
       : <Navigate to="/" replace/> }/>
 
-      <Route path="/settings" element={user ? <Settings /> : <Navigate to="/" replace />} />
+      <Route path="/settings" element={<Navigate to={user ? '/dashboard' : '/'} replace />} />
 
       <Route path="/job-match" element={
         user ? <CareerCoach key="job-match" mode="job-match" user={user} setUser={setUser} /> : <Navigate to="/" replace />

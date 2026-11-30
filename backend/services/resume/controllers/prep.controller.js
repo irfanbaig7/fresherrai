@@ -1,47 +1,41 @@
-import { checkCoins, CoinError, saveWithCoins } from "../../../shared/coins.js";
+import { createHash } from "node:crypto";
+import { withRequestLock } from "../../../shared/requestLock.js";
+import { validatePrepFeedback } from "../agents/prepAssessment.js";
+import { checkCoins, CoinError, getCoinBalance, saveWithCoins } from "../../../shared/coins.js";
 import { generatePrepFeedback } from "../agents/prep.agent.js";
 import Resume from "../models/resume.model.js";
 
 const COST = 10;
-const resultFields = {
-    jobMatch: { text: ["summary"], lists: ["matches", "gaps", "nextSteps"], requiredList: "nextSteps" },
-    starCoach: { text: ["summary", "situation", "task", "action", "result", "rewrite"], lists: ["followUps"], requiredList: "followUps" },
-};
 
 function inputText(value, min, max) {
     const text = typeof value === "string" ? value.trim() : "";
     return text.length >= min && text.length <= max ? text : null;
 }
 
-function validateFeedback(tool, feedback) {
-    const { text, lists, requiredList } = resultFields[tool];
-    if (!Number.isInteger(feedback?.score) || feedback.score < 0 || feedback.score > 100) {
-        throw new Error("Invalid AI score");
-    }
-    const result = { score: feedback.score };
-    for (const key of text) {
-        result[key] = inputText(feedback[key], 1, 5000);
-        if (!result[key]) throw new Error("Missing AI feedback");
-    }
-    for (const key of lists) {
-        const entries = feedback[key];
-        if (!Array.isArray(entries) || entries.length > 8 ||
-            entries.some((entry) => !inputText(entry, 1, 1200))) {
-            throw new Error("Invalid AI feedback list");
-        }
-        result[key] = entries.map((entry) => entry.trim());
-    }
-    if (!result[requiredList].length) throw new Error("Missing AI suggestions");
-    return result;
-}
-
 async function respondWithFeedback(req, res, tool, getInput) {
     const userId = req.headers["x-user-id"];
     try {
         const input = await getInput(userId);
-        await checkCoins(Resume.db, userId, COST);
-        const output = validateFeedback(tool, await generatePrepFeedback(tool, input));
-        const result = await saveWithCoins(Resume.db, req, COST, () => output);
+        const key = createHash("sha256").update(JSON.stringify([userId, tool, input])).digest("hex");
+        const assessments = Resume.db.collection("prep_assessments");
+        const result = await withRequestLock("prep:" + key, async () => {
+            const saved = await assessments.findOne({ _id: key });
+            if (saved) return { data: saved.data, interviewCoin: await getCoinBalance(Resume.db, userId) };
+            await checkCoins(Resume.db, userId, COST);
+            const output = await generatePrepFeedback(tool, input, value => validatePrepFeedback(tool, value, input));
+            if (output.status === "unassessable") throw new CoinError(422, output.reason);
+            try {
+                return await saveWithCoins(Resume.db, req, COST, async (session) => {
+                    await assessments.insertOne({ _id: key, userId, tool, data: output, createdAt: new Date() }, { session });
+                    return output;
+                });
+            } catch (error) {
+                if (error.code !== 11000) throw error;
+                const existing = await assessments.findOne({ _id: key });
+                if (!existing) throw error;
+                return { data: existing.data, interviewCoin: await getCoinBalance(Resume.db, userId) };
+            }
+        });
         return res.json({ success: true, ...result });
     } catch (error) {
         if (error instanceof CoinError) return res.status(error.status).json({ message: error.message });

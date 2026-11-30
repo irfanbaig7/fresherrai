@@ -1,15 +1,17 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { FiCreditCard, FiLogOut, FiMenu, FiSettings } from 'react-icons/fi'
+import { FiCreditCard, FiLogOut, FiMenu, FiMoon, FiSun } from 'react-icons/fi'
 import BrandMark from './BrandMark'
 import { brandName } from '../utils/brand'
 import { preparationTools } from '../utils/preparationTools'
+import { getTheme, setTheme, subscribeToTheme } from '../utils/theme'
 
 export default function WorkspaceNav({ user, onLogout }) {
     const account = useRef(null)
     const accountTrigger = useRef(null)
     const accountId = useId()
     const [accountOpen, setAccountOpen] = useState(false)
+    const dark = useSyncExternalStore(subscribeToTheme, getTheme) === 'dark'
     const initials = user?.name?.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'U'
 
     useEffect(() => {
@@ -53,6 +55,10 @@ export default function WorkspaceNav({ user, onLogout }) {
                     <Link to="/billing" className="workspace-coin-link" aria-label={`${user?.interviewCoin ?? 'Unknown'} coins, open billing`}>
                         <FiCreditCard aria-hidden /><span>{user?.interviewCoin ?? '—'} coins</span>
                     </Link>
+                    <button type="button" className="workspace-icon-button" aria-label="Dark mode" aria-pressed={dark}
+                        onClick={() => setTheme(dark ? 'light' : 'dark')}>
+                        {dark ? <FiMoon aria-hidden /> : <FiSun aria-hidden />}
+                    </button>
                     <div ref={account} className="workspace-account-menu" onBlur={dismissOnBlur} onKeyDown={dismissOnEscape}>
                         <button ref={accountTrigger} type="button" className="workspace-icon-button workspace-menu-trigger"
                             aria-label="Account menu" aria-controls={accountId} aria-expanded={accountOpen}
@@ -65,7 +71,6 @@ export default function WorkspaceNav({ user, onLogout }) {
                                 <div><strong>{user?.name || 'Your account'}</strong>{user?.email && <span>{user.email}</span>}</div>
                             </header>
                             <div className="workspace-account-actions">
-                                <Link to="/settings" onClick={() => setAccountOpen(false)}><FiSettings aria-hidden /> Settings</Link>
                                 <button type="button" className="workspace-signout" onClick={() => { setAccountOpen(false); onLogout() }}><FiLogOut aria-hidden /> Sign out</button>
                             </div>
                         </section>

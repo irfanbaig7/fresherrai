@@ -14,6 +14,8 @@ function Dashboard({ user, setUser }) {
     const [problem, setProblem] = useState('')
     const [attempt, setAttempt] = useState(0)
     const [logoutError, setLogoutError] = useState(false)
+    const [cancelError, setCancelError] = useState('')
+    const [cancelling, setCancelling] = useState(false)
     const navigate = useNavigate()
 
     useEffect(() => {
@@ -45,6 +47,23 @@ function Dashboard({ user, setUser }) {
     const sessions = Array.isArray(history?.interviews) ? history.interviews : []
     const recent = sessions.slice(0, 5)
     const inProgress = sessions.find(interview => interview.status === 'in-progress')
+
+    async function handleCancel() {
+        if (!inProgress || cancelling || !window.confirm('Cancel this interview? You will no longer be able to resume it.')) return
+        setCancelling(true)
+        setCancelError('')
+        try {
+            await api.post(`/api/interview/${inProgress._id}/cancel`)
+            setHistory(current => ({
+                ...current,
+                interviews: current.interviews.map(item => item._id === inProgress._id ? { ...item, status: 'cancelled' } : item),
+            }))
+        } catch (error) {
+            setCancelError(error.response?.data?.message ?? 'Could not cancel the interview. Try again.')
+        } finally {
+            setCancelling(false)
+        }
+    }
     const metrics = [
         { label: 'Interviews', value: stats?.totalInterviews },
         { label: 'Answers submitted', value: stats?.answeredQuestions ?? sessions.reduce((sum, interview) => sum + (interview.currentQuestion ?? 0), 0) },
@@ -58,7 +77,8 @@ function Dashboard({ user, setUser }) {
             <main className="workspace-main">
                 <div className="workspace-content">
                     {logoutError && <p role="alert" className="workspace-error">Could not sign out. Please try again.</p>}
-                    <WorkspaceGuide inProgress={inProgress} />
+                    {cancelError && <p role="alert" className="workspace-error">{cancelError}</p>}
+                    <WorkspaceGuide inProgress={inProgress} onCancel={handleCancel} cancelling={cancelling} />
                     <section id="workspace-activity" className="workspace-activity" aria-labelledby="workspace-activity-title">
                         <h2 id="workspace-activity-title" className="workspace-section-title">Your interview activity</h2>
                         <dl className="workspace-metrics">
@@ -95,6 +115,14 @@ function Dashboard({ user, setUser }) {
                                     {!!recent.length && <ul className="workspace-history">
                                         {recent.map((interview) => {
                                             const completed = interview.status === 'completed'
+                                        if (interview.status === 'cancelled') {
+                                            return <li key={interview._id} className="workspace-row">
+                                                <span className="workspace-row-copy">
+                                                    <strong>{interview.role}</strong>
+                                                    <span>Cancelled</span>
+                                                </span>
+                                            </li>
+                                        }
                                             return <li key={interview._id}>
                                                 <Link to={`/interview/${interview._id}${completed ? '/report' : ''}`} className="workspace-row">
                                                     <span className="workspace-tile" aria-hidden>

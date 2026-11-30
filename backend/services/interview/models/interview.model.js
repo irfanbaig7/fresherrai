@@ -3,6 +3,12 @@ import mongoose from "mongoose";
 
 const feedbackSchema = new mongoose.Schema(
     {
+        breakdown: [{ _id: false, criterion: String, weight: Number, score: Number, reason: String }],
+        strengths: [String],
+        gaps: [String],
+        modelAnswer: String,
+        modelCode: String,
+        followUp: String,
         score: {
             type: Number,
             default: 0,
@@ -71,6 +77,11 @@ const questionSchema = new mongoose.Schema(
             type: String,
             default: "",
         },
+        kind: { type: String, enum: ["theory", "coding", "design", "behavioral"] },
+        concepts: [String],
+        deadlineAt: Date,
+        outcome: { type: String, enum: ["evaluation-pending", "evaluated", "skipped", "timed-out"] },
+        code: { type: new mongoose.Schema({ language: String, source: String }, { _id: false }), default: undefined },
 
         difficulty: {
             type: String,
@@ -109,6 +120,7 @@ const interviewSchema = new mongoose.Schema(
             type: String,
             required: true,
         },
+        experienceLevel: { type: String, enum: ["fresher", "mid", "senior"] },
         useResume: {
             type: Boolean,
             default: false,
@@ -151,7 +163,7 @@ const interviewSchema = new mongoose.Schema(
 
         status: {
             type: String,
-            enum: ["in-progress", "completed"],
+            enum: ["in-progress", "completed", "cancelled"],
             default: "in-progress",
         },
     },

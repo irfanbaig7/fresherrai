@@ -2,7 +2,8 @@ import { useRef } from 'react'
 import { FiArrowLeft, FiCheck, FiTrendingUp, FiX } from 'react-icons/fi'
 import { Link } from 'react-router-dom'
 import DownloadBtn from '../resume/DownloadBtn'
-function Step3report({ report, setUser }) {
+import QuestionFeedback, { CodeBlock } from './QuestionFeedback'
+function Step3report({ report }) {
   const reportRef = useRef(null)
   return (
     <div className="min-h-dvh bg-[var(--fai-canvas)] px-3 py-4 text-[var(--fai-ink)] sm:px-5 sm:py-7">
@@ -21,12 +22,12 @@ function Step3report({ report, setUser }) {
             <h1 className="mt-3 text-[clamp(2rem,4vw,3rem)] font-semibold tracking-tight">Interview report</h1>
 
             <p className="mb-3 mt-1.5 text-sm text-[var(--fai-muted)]">
-              Scores and feedback from your practice session
+              Practice assessment for interview preparation. Your score does not predict a hiring decision.
             </p>
 
             <DownloadBtn
               docRef={reportRef}
-              setUser={setUser}
+              free
             />
           </div>
 
@@ -35,6 +36,8 @@ function Step3report({ report, setUser }) {
 
 
         <div className="print-report min-w-0 p-4 sm:p-8" ref={reportRef}>
+          <h2 className="mb-4 hidden text-xl font-semibold print:block">Interview report</h2>
+          <p className="mb-4 hidden print:block">Practice assessment for interview preparation.</p>
           <dl className='report-scorecard grid grid-cols-2 gap-4 rounded-xl border border-[var(--fai-line)] p-4 sm:grid-cols-[1.5fr_1fr_1fr] sm:p-6'>
             <div className='col-span-2 sm:col-span-1'>
               <dt className='text-sm text-[var(--fai-muted)]'>Overall score</dt>
@@ -160,85 +163,31 @@ function Step3report({ report, setUser }) {
               </h3>
 
               <div className='space-y-5'>
-                {report.questions?.map((item,index)=>(
-                  <div key={index} className='surface-panel p-4 sm:p-6'>
-                    <div>
-                      <span className='text-xs text-[var(--fai-muted)]'>
-                        Question {index+1}
-
-                      </span>
-                      <h4 className='mt-2.5 text-base font-semibold text-[var(--fai-ink)] leading-7'>{item.question}</h4>
+                {report.questions?.map((item, index) => {
+                  const timedOut = item.outcome === "timed-out" || (!item.outcome && item.userAnswer === "No answer provided. Time over.");
+                  const state = item.outcome === "skipped" ? "Skipped"
+                    : timedOut ? "Timed out" : item.outcome === "evaluation-pending" ? "Evaluation pending"
+                    : item.outcome === "evaluated" || item.userAnswer ? "Evaluated" : "Unanswered";
+                  const evaluated = state === "Evaluated";
+                  const rawAnswer = timedOut ? "" : item.userAnswer ?? "";
+                  const marker = item.code ? -1 : rawAnswer.indexOf("--- Code ---\n");
+                  const answer = marker < 0 ? rawAnswer : rawAnswer.slice(0, marker).trimEnd();
+                  const submittedCode = item.code ?? (marker < 0 ? null : { source: rawAnswer.slice(marker + "--- Code ---\n".length) });
+                  return <details key={index} className="surface-panel interview-question-report">
+                    <summary className="cursor-pointer p-4 font-semibold sm:p-6">
+                      <span className="text-sm text-[var(--fai-muted)]">Question {index + 1} ? {state}{evaluated ? " ? " + (item.feedback?.score ?? 0) + "/100" : ""}</span>
+                      <span className="mt-1 block whitespace-pre-wrap break-words">{item.question}</span>
+                    </summary>
+                    <div className="min-w-0 space-y-4 border-t border-[var(--fai-line)] p-4 sm:p-6">
+                      <section><h4 className="font-semibold">Original answer</h4>
+                        {answer && <p className="whitespace-pre-wrap break-words">{answer}</p>}
+                        {submittedCode && <><CodeBlock source={submittedCode.source} language={submittedCode.language} /><p className="text-xs">Feedback is a static code review.</p></>}
+                        {!answer && !submittedCode && <p>No answer submitted.</p>}
+                      </section>
+                      {evaluated && <QuestionFeedback feedback={item.feedback} language={item.code?.language} />}
                     </div>
-
-                    <div className='mt-6'>
-                      <p className='text-xs text-[var(--fai-muted)]'>Your answer</p>
-                      <p className='mt-2.5 text-sm leading-6 text-[var(--fai-muted)]'>
-                        {item.userAnswer || "No answer submitted"}
-                      </p>
-                    </div>
-
-                    <div className='mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3'>
-                      <div className='rounded-xl field-surface p-3'>
-                      <p className='text-xs text-[var(--fai-muted)]'>Score</p>
-                      <h5 className='mt-2 text-xl font-semibold text-[var(--fai-ink)]'>
-                        {item.feedback?.score ?? 0}
-                      </h5>
-                      
-                      </div>
-
-                      <div className='rounded-xl field-surface p-3'>
-                      <p className='text-xs text-[var(--fai-muted)]'>Clarity</p>
-                      <h5 className='mt-2 text-xl font-semibold text-[var(--fai-ink)]'>
-                        {item.feedback?.clarity ?? 0}
-                      </h5>
-                      
-                      </div>
-
-                      <div className='rounded-xl field-surface p-3'>
-                      <p className='text-xs text-[var(--fai-muted)]'>Relevance</p>
-                      <h5 className='mt-2 text-xl font-semibold text-[var(--fai-ink)]'>
-                        {item.feedback?.relevance ?? 0}
-                      </h5>
-                      
-                      </div>
-
-                      <div className='rounded-xl field-surface p-3'>
-                      <p className='text-xs text-[var(--fai-muted)]'>Communication</p>
-                      <h5 className='mt-2 text-xl font-semibold text-[var(--fai-ink)]'>
-                        {item.feedback?.communication ?? 0}
-                      </h5>
-                      
-                      </div>
-                    </div>
-
-                    <div className='feedback-note mt-6 py-2'>
-                      <p className='text-xs font-semibold text-[var(--fai-positive)]'>Coach feedback</p>
-                      <p className='mt-2 text-sm leading-6 text-[var(--fai-muted)]'>
-                        {item.feedback?.feedback || "No feedback available."}
-                      </p>
-                    </div>
-
-
-                    {item.feedback?.improvements?.length > 0 && (
-                      <div className='mt-6'>
-                         <h5 className="text-sm font-semibold text-[var(--fai-ink)]">
-                          Suggested improvements
-                        </h5>
-                        <div className='mt-3.5 space-y-2.5'>
-                          {item.feedback?.improvements?.map((item, i)=>(
-                            <div key={i} className='rounded-lg field-surface border border-[var(--fai-line)] p-3'>
-                              <p className='text-sm text-[var(--fai-muted)]'>
-                               • {item}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-
-                      </div>
-                    )}
-
-                  </div>
-                ))}
+                  </details>
+                })}
               </div>
           </div>
 

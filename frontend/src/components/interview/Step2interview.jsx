@@ -6,21 +6,30 @@ import { AnimatePresence, motion } from "motion/react"
 import { FiArrowRight, FiCamera, FiCameraOff, FiClock, FiCode, FiMic, FiMicOff } from 'react-icons/fi'
 import CodeEditor from './CodeEditor'
 import Timer from './Timer'
+import QuestionFeedback from './QuestionFeedback'
 import { submitAnswer } from '../../apis/interview.api'
 import { useNavigate } from 'react-router-dom'
-function Step2interview({ interviewData, user }) {
+function readDraft(key) {
+  try { return JSON.parse(sessionStorage.getItem(key)) ?? {}; } catch { return {}; }
+}
+
+function Step2interview({ interviewData, user, onNext }) {
 const navigate = useNavigate()
   // ── State ──
-  const [question, setQuestion] = useState(interviewData.question);
-  const [currentIndex, setCurrentIndex] = useState(interviewData.currentQuestion || 0);
-  const [answer, setAnswer] = useState("");
+  const { question, interviewId, currentQuestion: currentIndex } = interviewData;
+  const draftKey = "prepOk.interview." + interviewId + "." + currentIndex;
+  const [draft] = useState(() => readDraft(draftKey));
+  const pending = question.outcome === "evaluation-pending";
+  const [answer, setAnswer] = useState(pending ? question.userAnswer : draft.answer ?? "");
+  const [code, setCode] = useState(pending ? question.code : draft.code);
   const [feedback, setFeedback] = useState(null);
   const [loading, setLoading] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [retrySkip, setRetrySkip] = useState(false);
   const [nextResult, setNextResult] = useState(null);
-  const [timeLeft, setTimeLeft] = useState(interviewData.question.timer || 60);
-  const [timerActive, setTimerActive] = useState(true); // paused once the answer is submitted
-
+  const [deadline] = useState(() => Date.now() + (Date.parse(question.deadlineAt) - interviewData.serverTime));
+  const [timeLeft, setTimeLeft] = useState(() => Number.isFinite(deadline) ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) : 0);
+  const [timerActive, setTimerActive] = useState(!pending);
   // UI toggles
   const [micOn, setMicOn] = useState(false);
   const [mediaError, setMediaError] = useState("");
@@ -62,7 +71,7 @@ const navigate = useNavigate()
     }
     recognitionRef.current = rec
     rec.onerror = ({ error }) => {
-      if (error === "not-allowed" || error === "audio-capture") {
+      if (["not-allowed", "service-not-allowed", "audio-capture", "network", "language-not-supported"].includes(error)) {
         setMicOn(false);
         setMediaError("Microphone access is unavailable. You can type your answer.");
       }
@@ -133,23 +142,23 @@ const navigate = useNavigate()
     };
   }, []);
 
-  const handleSubmitCode= (code) => {
-   setAnswer((prev)=>{
-    const separator = prev.trim() ? "\n\n--- Code ---\n" : "--- Code ---\n";
-    return prev + separator + code
-   });
-   setCodeOpen(false)
-    
+  function handleSubmitCode(entry) {
+    setCode(entry);
+    setCodeOpen(false);
   }
 
-  useEffect(()=>{
-    if (timeLeft <= 0 || !timerActive) return;
-    const t = setTimeout(() => setTimeLeft((remaining) => remaining - 1), 1000);
-    return () => clearTimeout(t);
+  useEffect(() => {
+    if (nextResult || pending) return;
+    try { sessionStorage.setItem(draftKey, JSON.stringify({ answer, code })); } catch { /* Draft storage may be restricted. */ }
+  }, [answer, code, draftKey, nextResult, pending]);
 
-  },[timeLeft , timerActive])
-
-
+  useEffect(() => {
+    if (!timerActive || timeLeft <= 0) return;
+    const tick = setInterval(() => {
+      setTimeLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+    }, 200);
+    return () => clearInterval(tick);
+  }, [deadline, timeLeft, timerActive]);
   useEffect(()=>{
     if (!window.speechSynthesis) return;
     const load = ()=>{
@@ -208,7 +217,7 @@ const navigate = useNavigate()
   });
 
   useEffect(() => {
-    if (!selectedVoice || !question.question) return;
+    if (!selectedVoice || !question.question || pending || !timerActive) return;
     let cancelSpeech;
     const start = setTimeout(() => {
       cancelSpeech = readQuestion(selectedVoice, question.question);
@@ -217,25 +226,28 @@ const navigate = useNavigate()
       clearTimeout(start);
       cancelSpeech?.();
     };
-  }, [selectedVoice, question.question]);
+  }, [selectedVoice, question.question, pending, timerActive]);
 
 
 
-  const submit = async () => {
-    const text = answer.trim() || (timeLeft === 0 ? "No answer provided. Time over." : "");
-    if (!text || submitting.current || nextResult) return;
+  const submit = async (skip = false) => {
+    if (submitting.current || nextResult || (!skip && !pending && !answer.trim() && !code && timeLeft > 0)) return;
     submitting.current = true;
     setTimerActive(false);
+    setCodeOpen(false);
     stopMic();
     setLoading(true);
     setSubmitError("");
     try {
-      const result = await submitAnswer({
-        interviewId: interviewData.interviewId, answer: text, questionIndex: currentIndex,
-      });
-      setFeedback(result.feedback);
+      const result = await submitAnswer({ interviewId, answer, code, skip, questionIndex: currentIndex });
+      setFeedback(result.outcome === "evaluated" ? result.feedback : null);
       setNextResult(result);
+      try {
+        sessionStorage.removeItem(draftKey);
+        sessionStorage.removeItem(draftKey + ".code");
+      } catch { /* Storage may be restricted. */ }
     } catch (error) {
+      setRetrySkip(skip);
       setSubmitError(error.response?.data?.message ?? "Your answer could not be submitted. Try again.");
     } finally {
       submitting.current = false;
@@ -250,30 +262,16 @@ const navigate = useNavigate()
     return () => clearTimeout(timeout);
   }, [timeLeft, timerActive]);
 
-  const advance = () => {
-    if (nextResult.completed) {
-      navigate(`/interview/${interviewData.interviewId}/report`);
-      return;
-    }
-    setQuestion(nextResult.question);
-    setCurrentIndex(nextResult.currentQuestion);
-    setTimeLeft(nextResult.question.timer || 60);
-    setTimerActive(true);
-    setAnswer("");
-    setFeedback(null);
-    setNextResult(null);
-    setIsAIPlaying(false);
-    setSubtitle("");
-  };
-
-  
-
-
+  function advance() {
+    if (nextResult.completed) navigate("/interview/" + interviewId + "/report");
+    else onNext();
+  }
   return (
     <div className="min-h-dvh bg-[var(--fai-canvas)] p-3 sm:p-5">
 
 
-      {codeOpen && <CodeEditor onClose={()=>setCodeOpen(false)} onSubmitCode={handleSubmitCode} />}
+      {codeOpen && <CodeEditor onClose={()=>setCodeOpen(false)} onSubmitCode={handleSubmitCode}
+        initialCode={code} storageKey={draftKey + ".code"} />}
 
       <div
         className='mx-auto w-full max-w-6xl interview-studio overflow-hidden grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)]'>
@@ -396,22 +394,27 @@ const navigate = useNavigate()
           <div className='flex-1 flex flex-col min-h-0'>
             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
               <label htmlFor="interview-answer" className="text-sm font-medium text-[var(--fai-muted)]">Your answer</label>
-              <button type="button" aria-haspopup="dialog" onClick={() => setCodeOpen(true)} disabled={loading || Boolean(nextResult)}
+              <button type="button" aria-haspopup="dialog" onClick={() => setCodeOpen(true)} disabled={pending || loading || timeLeft === 0 || Boolean(nextResult) || Boolean(submitError)}
                 className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--fai-field-border)] px-3 text-sm text-[var(--fai-ink)] hover:bg-[var(--fai-field)] disabled:opacity-50">
                 <FiCode aria-hidden /> Open code editor
               </button>
             </div>
             <textarea
             id="interview-answer"
-            readOnly={loading || Boolean(nextResult)}
+            maxLength={20000}
+            readOnly={pending || loading || timeLeft === 0 || Boolean(nextResult) || Boolean(submitError)}
             onChange={(e)=>setAnswer(e.target.value)}
             value={answer}
             rows={5}
-            onKeyDown={(e) => { if (e.ctrlKey && e.key === "Enter") { e.preventDefault(); submit(); } }}
+            onKeyDown={(e) => { if (e.ctrlKey && e.key === "Enter") { e.preventDefault(); submit(retrySkip); } }}
             placeholder='Write your answer here… or speak if mic is on'
              className='flex-1 w-full rounded-xl field-surface border border-[var(--fai-field-border)] p-4 text-base resize-none focus:border-[var(--fai-accent)] transition-colors placeholder:text-[var(--fai-muted)]'/>
           </div>
 
+          {code && <p className="mt-2 text-sm">Attached {code.language} code saved with this answer.</p>}
+          {pending && !nextResult && <p role="status" className="mt-2 text-sm">Your answer was saved. Retry evaluation to continue.</p>}
+          {nextResult?.outcome === 'skipped' && <p role="status">Question skipped.</p>}
+          {nextResult?.outcome === 'timed-out' && <p role="status">Time expired before submission.</p>}
           <div className='mt-3 min-h-0'>
             <AnimatePresence>
               {feedback && (
@@ -420,9 +423,9 @@ const navigate = useNavigate()
                   animate={{ opacity: 1 }}
                   transition={{ duration: 0.16 }}
                   exit={{ opacity: 0 }}
-                className='feedback-note field-surface py-3 pr-4 max-h-40 overflow-y-auto'>
+                className='feedback-note field-surface py-3 pr-4 max-h-72 overflow-y-auto'>
                   <p className='text-xs font-semibold text-[var(--fai-accent)] mb-2'>Coach feedback</p>
-                  <p className='text-sm text-[var(--fai-muted)] leading-6'>{feedback.feedback}</p>
+                  <QuestionFeedback feedback={feedback} language={code?.language} />
 
                 </motion.div>)}
             </AnimatePresence>
@@ -430,7 +433,7 @@ const navigate = useNavigate()
 
 
           {submitError && <p role="alert" className="mt-3 text-sm text-[var(--fai-danger)]">{submitError}</p>}
-          <div className='flex items-center justify-between mt-4 pt-3 border-t border-[var(--fai-line)]'>
+          <div className='flex flex-wrap gap-2 items-center justify-between mt-4 pt-3 border-t border-[var(--fai-line)]'>
           <span className='text-xs text-[var(--fai-muted)] hidden sm:block'>
             Press{" "}
             <kbd className='mx-1 rounded border border-[var(--fai-line)] px-1.5 py-0.5 text-xs'>
@@ -438,9 +441,11 @@ const navigate = useNavigate()
             </kbd>to submit
           </span>
 
+          {!nextResult && !pending && !submitError && timeLeft > 0 && <button type="button" disabled={loading}
+            className="min-h-11 px-3 text-sm underline" onClick={() => submit(true)}>Skip</button>}
           <button type="button"
-              onClick={nextResult ? advance : submit}
-              disabled={loading || (!nextResult && !answer.trim() && timeLeft > 0)}
+              onClick={nextResult ? advance : () => submit(retrySkip)}
+              disabled={loading || (!nextResult && !pending && !retrySkip && !answer.trim() && !code && timeLeft > 0)}
               className='ml-auto min-h-11 min-w-[150px] justify-center px-5 rounded-xl bg-[var(--fai-action)] text-[var(--fai-on-action)] text-sm font-semibold flex items-center gap-2 disabled:opacity-50 transition-colors hover:bg-[var(--fai-action-hover)]'>
                  {loading ? (
                 <>
@@ -448,7 +453,7 @@ const navigate = useNavigate()
                   Submitting…
                 </>
               ) : (
-                <>{nextResult ? (nextResult.completed ? "View report" : "Next question") : "Submit answer"} <FiArrowRight size={15} /></>
+                <>{nextResult ? (nextResult.completed ? "View report" : "Next question") : pending || submitError ? "Retry evaluation" : "Submit answer"} <FiArrowRight size={15} /></>
               )}
 
           </button>

@@ -1,6 +1,6 @@
 import ToolHeader from '../components/ToolHeader'
 import SavedResumeStatus from '../components/SavedResumeStatus'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { FiAlertCircle, FiTrendingUp, FiUploadCloud, FiUser, FiZap } from 'react-icons/fi'
 import api from '../utils/axios'
 import { useDispatch, useSelector } from 'react-redux'
@@ -52,6 +52,7 @@ const Tag = ({ text, color }) => {
 }
 
 function Scorer({ setUser }) {
+    const fileInput = useRef(null)
     const [file, setFile] = useState(null)
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState('')
@@ -229,7 +230,7 @@ function Scorer({ setUser }) {
                         </p>
                         <p className="mt-1 text-xs text-[var(--fai-muted)]">PDF only · Max 20 MB</p>
 
-                        <input type='file'
+                        <input type='file' ref={fileInput}
                             accept='.pdf'
                             className='sr-only'
                             disabled={loading}
@@ -257,8 +258,13 @@ function Scorer({ setUser }) {
 
                     </button>
                     {error && <p role="alert" className="relative mt-3 text-sm text-[var(--fai-danger)]">{error}</p>}
-                    {replacing && <button type="button" onClick={() => setReplacing(false)} disabled={loading}
-                        className="relative mt-3 text-sm text-[var(--fai-accent)] underline">Back to current analysis</button>}
+                    {(replacing || file) && <button type="button" onClick={() => {
+                        if (fileInput.current) fileInput.current.value = ''
+                        setFile(null)
+                        setError('')
+                        setReplacing(false)
+                    }} disabled={loading}
+                        className="relative mt-3 text-sm text-[var(--fai-accent)] underline">Cancel upload</button>}
 
 
 

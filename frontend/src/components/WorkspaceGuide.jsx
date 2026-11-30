@@ -10,7 +10,7 @@ const tools = [
     ...preparationTools,
 ]
 
-export default function WorkspaceGuide({ inProgress }) {
+export default function WorkspaceGuide({ inProgress, onCancel, cancelling }) {
     return (
         <>
             <section className="workspace-hero" aria-labelledby="workspace-welcome">
@@ -22,6 +22,9 @@ export default function WorkspaceGuide({ inProgress }) {
                     {inProgress && <Link to={`/interview/${inProgress._id}`} className="workspace-hero-resume">
                         Resume interview <FiArrowRight aria-hidden />
                     </Link>}
+                    {inProgress && <button type="button" className="workspace-activity-link" onClick={onCancel} disabled={cancelling}>
+                        {cancelling ? 'Cancelling…' : 'Cancel interview'}
+                    </button>}
                     <a href="#workspace-activity" className="workspace-activity-link">My activity <FiArrowDown aria-hidden /></a>
                 </div>
             </section>

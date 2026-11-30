@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { FiArrowRight, FiCopy, FiMessageSquare, FiTarget } from 'react-icons/fi'
+import { FiArrowRight, FiMessageSquare, FiTarget } from 'react-icons/fi'
 import { useSelector } from 'react-redux'
+import Feedback from '../components/CoachFeedback'
 import ToolHeader from '../components/ToolHeader'
 import SavedResumeStatus from '../components/SavedResumeStatus'
 import api from '../utils/axios'
@@ -36,67 +37,6 @@ const tools = {
     },
 }
 
-function Feedback({ tool, result, jobMatch, resultRef }) {
-    const contentRef = useRef(null)
-    const [copyStatus, setCopyStatus] = useState('')
-    const lists = jobMatch ? [
-        { title: 'Where you match', items: result.matches, empty: 'The profile did not demonstrate a clear match.' },
-        { title: 'Gaps to address', items: result.gaps, empty: 'No clear gaps were identified in the provided material.' },
-        { title: 'What to do next', items: result.nextSteps },
-    ] : [{ title: 'Practice these follow-ups', items: result.followUps }]
-
-    async function copyFeedback() {
-        try {
-            await navigator.clipboard.writeText(tool.scoreLabel + ' ' + result.score + '/100\n\n' + contentRef.current.innerText)
-            setCopyStatus('Feedback copied.')
-        } catch {
-            setCopyStatus('Could not copy. Select the text to copy it manually.')
-        }
-    }
-
-    return (
-        <section ref={resultRef} tabIndex={-1} aria-labelledby="coach-feedback" className="scroll-mt-20 surface-panel p-5 sm:p-7">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                    <h2 id="coach-feedback" className="text-xl font-semibold">{tool.scoreLabel}</h2>
-                    <p className="mt-2 text-4xl font-semibold tabular-nums text-[var(--fai-accent)]">{result.score}<span className="text-base text-[var(--fai-muted)]"> / 100</span></p>
-                    <p className="mt-2 text-sm text-[var(--fai-muted)]">{tool.scoreNote}</p>
-                </div>
-                <button type="button" onClick={copyFeedback} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--fai-line)] px-3 text-sm font-semibold text-[var(--fai-accent)] hover:bg-[var(--fai-accent-soft)]">
-                    <FiCopy aria-hidden /> Copy feedback
-                </button>
-            </div>
-            {copyStatus && <p role="status" className="mt-2 text-sm text-[var(--fai-muted)]">{copyStatus}</p>}
-            <div ref={contentRef} className="mt-4 space-y-4 break-words">
-                <p className="leading-7">{result.summary}</p>
-                {!jobMatch && <>
-                    <section className="feedback-note py-2">
-                        <h3 className="font-semibold">STAR feedback</h3>
-                        <dl className="mt-3 grid gap-3 sm:grid-cols-2">
-                            {['Situation', 'Task', 'Action', 'Result'].map(label => <div key={label} className="min-w-0">
-                                <dt className="font-semibold">{label}</dt>
-                                <dd className="mt-1 text-[var(--fai-muted)]">{result[label.toLowerCase()]}</dd>
-                            </div>)}
-                        </dl>
-                    </section>
-                    <section className="feedback-note py-2">
-                        <h3 className="font-semibold">Revised answer</h3>
-                        <p className="mt-2 whitespace-pre-wrap leading-7">{result.rewrite}</p>
-                    </section>
-                </>}
-                {lists.map(({ title, items, empty }) => (
-                    <section key={title} className="rounded-2xl border border-[var(--fai-line)] bg-[var(--fai-field)] p-4">
-                        <h3 className="font-semibold">{title}</h3>
-                        {items.length ? <ul className="mt-2 list-disc space-y-2 pl-5">
-                            {items.map((item, index) => <li key={index}>{item}</li>)}
-                        </ul> : <p className="mt-2 text-[var(--fai-muted)]">{empty}</p>}
-                    </section>
-                ))}
-            </div>
-        </section>
-    )
-}
-
 export default function CareerCoach({ mode, user, setUser }) {
     const tool = tools[mode]
     const Icon = tool.icon
@@ -114,7 +54,10 @@ export default function CareerCoach({ mode, user, setUser }) {
     const lowBalance = Number.isFinite(user.interviewCoin) && user.interviewCoin < COST
 
     useEffect(() => {
-        if (result) resultRef.current?.focus()
+        if (result) {
+            resultRef.current?.focus({ preventScroll: true })
+            resultRef.current?.scrollIntoView({ block: 'start' })
+        }
     }, [result])
 
     async function handleSubmit(event) {
@@ -146,7 +89,7 @@ export default function CareerCoach({ mode, user, setUser }) {
                     <span className="inline-flex text-[var(--fai-muted)]"><Icon size={18} aria-hidden /></span>
                     <h1 className="mt-4 text-[clamp(1.85rem,4vw,3rem)] font-semibold leading-tight tracking-tight">{tool.headline}</h1>
                     <p className="mt-3 max-w-[42ch] leading-7 text-[var(--fai-muted)]">{tool.description}</p>
-                    {result && <p className="mt-3 max-w-[42ch] text-sm text-[var(--fai-muted)]">Copy your feedback to keep it after leaving this page.</p>}
+                    {result && !jobMatch && <p className="mt-3 max-w-[42ch] text-sm text-[var(--fai-muted)]">Copy the revised answer to keep it after leaving this page.</p>}
                     <Link to={jobMatch ? '/star-coach' : '/job-match'} className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--fai-accent)]">
                         {jobMatch ? 'Try AI STAR Coach' : 'Try AI Job Match'} <FiArrowRight aria-hidden />
                     </Link>

@@ -1,438 +1,218 @@
-import { checkCoins, CoinError, saveWithCoins } from "../../../shared/coins.js";
+import { checkCoins, CoinError, getCoinBalance, saveWithCoins } from "../../../shared/coins.js";
 import redis from "../../../shared/redis/redis.js";
-import graph from "../graph/graph.js";
+import { withRequestLock } from "../../../shared/requestLock.js";
 import Interview from "../models/interview.model.js";
+import { interviewAgent } from "../agents/interview.agent.js";
+import { feedbackAgent } from "../agents/feedback.agent.js";
+import { codeInput, summarizeQuestions } from "../agents/interviewAssessment.js";
 
+const validId = id => typeof id === "string" && /^[a-f0-9]{24}$/i.test(id);
+const legacyTimeout = "No answer provided. Time over.";
 
-export const startInterview = async (req, res) => {
+function publicInterview(interview) {
+    const data = interview.toObject();
+    data.questions = data.questions.map(({ concepts: _private, ...question }, index) =>
+        data.status === "in-progress" && index > data.currentQuestion ? {} : question);
+    return data;
+}
+
+async function invalidate(userId) {
+    await redis.del("interviews:" + userId).catch(() => console.warn("Could not refresh interview history"));
+}
+
+function replyError(res, error, message = "The interview request could not finish. Try again.") {
+    if (error instanceof CoinError) return res.status(error.status).json({ message: error.message });
+    if (error.name === "VersionError") {
+        return res.status(409).json({ message: "This interview changed. Reload to continue." });
+    }
+    console.error("Interview operation failed:", error.name, error.status ?? "");
+    return res.status(503).json({ message });
+}
+
+export async function startInterview(req, res) {
+    const userId = req.headers["x-user-id"];
+    const { type, role, useResume = false, resume, experienceLevel = "fresher" } = req.body ?? {};
+    if (!["technical", "hr"].includes(type) || !["fresher", "mid", "senior"].includes(experienceLevel) ||
+        typeof role !== "string" || !role.trim() || role.length > 120 || typeof useResume !== "boolean") {
+        return res.status(400).json({ message: "Enter a role and select a valid interview type and experience level." });
+    }
+    if (useResume && (!resume || typeof resume !== "object" || Array.isArray(resume))) {
+        return res.status(400).json({ message: "Upload a resume or turn off Use Resume." });
+    }
+    const resumeContext = useResume ? Object.fromEntries(["skills", "experience", "projects", "suggestedRole"]
+        .filter(key => typeof resume[key] === "string" || Array.isArray(resume[key]))
+        .map(key => [key, (Array.isArray(resume[key]) ? resume[key].filter(item => typeof item === "string").slice(0, 15).join("; ") : resume[key]).slice(0, 1800)])) : undefined;
     try {
-        const userId = req.headers["x-user-id"]
-        const {
-            type,
-            role,
-            useResume = false,
-            resume, } = req.body ?? {};
-
-        if (!["technical", "hr"].includes(type) || typeof role !== "string" || !role.trim() || role.length > 120) {
-            return res.status(400).json({
-                success: false,
-                message: "Interview type and role are required",
+        return await withRequestLock("interview:start:" + userId, async () => {
+            const identity = { userId, type, role: role.trim(), experienceLevel, useResume, status: "in-progress" };
+            const existing = await Interview.findOne(identity).sort({ createdAt: -1 });
+            if (existing) return res.json({ success: true, interviewId: existing.id, interviewCoin: await getCoinBalance(Interview.db, userId) });
+            await checkCoins(Interview.db, userId, 50);
+            const questions = await interviewAgent({ ...identity, resume: resumeContext });
+            const { data, interviewCoin } = await saveWithCoins(Interview.db, req, 50, async session => {
+                const [interview] = await Interview.create([{ ...identity, questions }], { session });
+                return interview;
             });
-        }
-
-        if (useResume && !resume) {
-            return res.status(400).json({ message: "Upload a resume or turn off Use Resume." });
-        }
-        await checkCoins(Interview.db, userId, 50);
-        const result = await graph.invoke({
-            action: "start",
-            role,
-            type,
-            useResume,
-            resume
-        })
-
-        const questions = result.questions;
-
-        if (!questions || questions.length === 0) {
-            return res.status(500).json({
-                success: false,
-                message: "Failed to generate interview questions",
-            });
-        }
-
-        const { data: interview, interviewCoin } = await saveWithCoins(Interview.db, req, 50, async (session) => {
-            const [created] = await Interview.create([{
-                userId, type, role: role.trim(), useResume, questions, status: "in-progress",
-            }], { session });
-            return created;
+            await invalidate(userId);
+            return res.json({ success: true, interviewId: data.id, interviewCoin });
         });
-
-        await redis.del(`interviews:${userId}`).catch(() => console.warn("Could not refresh interview history"));
-
-        return res.status(200).json({
-            success: true,
-
-            interviewId: interview._id,
-            interviewCoin,
-
-            currentQuestion: 0,
-
-            totalQuestions: interview.questions.length,
-
-            question: interview.questions[0],
-        })
     } catch (error) {
-
-        if (error instanceof CoinError) return res.status(error.status).json({ message: error.message });
-        console.error("Interview generation failed:", error.name, error.status ?? "");
-        return res.status(503).json({
-            success: false,
-            message: "Interview questions could not be generated. No coins were used. Try again.",
-
-        });
+        return replyError(res, error);
     }
 }
 
+function answerResponse(interview, index) {
+    const question = interview.questions[index];
+    return {
+        success: true,
+        completed: interview.status === "completed",
+        currentQuestion: interview.currentQuestion,
+        feedback: question.feedback,
+        outcome: question.outcome,
+    };
+}
 
-export const submitAnswer = async (req, res) => {
+export async function submitAnswer(req, res) {
+    const { interviewId, answer = "", questionIndex, code, skip = false } = req.body ?? {};
+    const userId = req.headers["x-user-id"];
+    const source = code === undefined || code === null ? { success: true, data: undefined } : codeInput.safeParse(code);
+    if (!validId(interviewId) || !Number.isSafeInteger(questionIndex) || questionIndex < 0 ||
+        typeof answer !== "string" || answer.length > 20000 || !source.success || typeof skip !== "boolean") {
+        return res.status(400).json({ message: "Invalid interview answer, code, or question index." });
+    }
+
     try {
-        const userId = req.headers["x-user-id"]
-        const { interviewId, answer, questionIndex } = req.body ?? {}
+        return await withRequestLock("interview:work:" + interviewId, async () => {
+            const interview = await Interview.findOne({ _id: interviewId, userId });
+            if (!interview) return res.status(404).json({ message: "Interview not found." });
+            if (interview.status === "cancelled") return res.status(409).json({ message: "This interview was cancelled." });
+            const question = interview.questions[questionIndex];
+            if (questionIndex === interview.currentQuestion - 1 && question) return res.json(answerResponse(interview, questionIndex));
+            if (interview.status !== "in-progress" || !question || questionIndex !== interview.currentQuestion) {
+                return res.status(409).json({ message: "The interview moved to another question. Reload to continue." });
+            }
+            if (!question.deadlineAt) return res.status(409).json({ message: "Reload this question before submitting." });
 
-        if (typeof interviewId !== "string" || !/^[a-f0-9]{24}$/i.test(interviewId) ||
-            typeof answer !== "string" || !answer.trim() || answer.length > 20000) {
-            return res.status(400).json({
-                success: false,
-                message: "Interview Id and Answer are required",
-            });
-        }
+            if (question.outcome !== "evaluation-pending") {
+                if (Date.now() >= question.deadlineAt.getTime()) {
+                    question.outcome = "timed-out";
+                } else if (skip) {
+                    question.outcome = "skipped";
+                } else {
+                    if (!answer.trim() && !source.data) return res.status(422).json({ message: "Enter an answer or choose Skip." });
+                    question.userAnswer = answer;
+                    question.code = source.data;
+                    question.outcome = "evaluation-pending";
+                    await interview.save();
+                }
+            }
 
-        const interview = await Interview.findOne({
-            _id: interviewId,
-            userId
-        })
+            if (question.outcome === "evaluation-pending") {
+                const kind = question.kind ?? (interview.type === "hr" ? "behavioral" : question.code ? "coding" : "theory");
+                const feedback = await feedbackAgent({
+                    question: question.question, answer: question.userAnswer, code: question.code?.toObject(),
+                    kind, concepts: question.concepts,
+                });
+                question.kind = kind;
+                question.feedback = feedback;
+                question.outcome = "evaluated";
+            }
 
-        if (!interview) {
-            return res.status(404).json({
-                success: false,
-                message: "Interview not found",
-            });
-        }
-
-        if (interview.status === "completed") {
-            return res.status(400).json({
-                success: false,
-                message: "Interview already completed",
-            });
-        }
-
-        const index = interview.currentQuestion
-        if (questionIndex !== undefined && questionIndex !== index) {
-            return res.status(409).json({ message: "This interview has moved to another question. Reload to continue." });
-        }
-        const currentQuestion = interview.questions[index]
-
-        if (!currentQuestion) {
-            return res.status(400).json({
-                success: false,
-                message: "Invalid question index",
-            });
-        }
-
-        currentQuestion.userAnswer = answer;
-
-        const completed = interview.currentQuestion + 1 >=
-            interview.questions.length;
-
-        const result = await graph.invoke({
-            action: "feedback",
-
-            question: currentQuestion.question,
-
-            answer,
-
-            difficulty: currentQuestion.difficulty,
-
-            completed,
-
-            role: interview.role,
-
-            type: interview.type,
-
-            questions: interview.questions,
-        })
-
-
-        currentQuestion.feedback = result.feedback;
-
-        interview.currentQuestion++;
-
-
-        if (completed) {
-
-            interview.status = "completed";
-
-            interview.overallScore =
-                result.report.overallScore;
-
-            interview.summary =
-                result.report.summary;
-
-            interview.strengths =
-                result.report.strengths;
-
-            interview.weaknesses =
-                result.report.weaknesses;
-
-            interview.recommendations =
-                result.report.recommendations;
-
-            await interview.save()
-
-            await redis.del(`interviews:${userId}`).catch(() => console.warn("Could not refresh interview history"));
-
-            return res.status(200).json({
-
-                success: true,
-
-                completed: true,
-
-                interview,
-
-                feedback: result.feedback,
-
-            });
-
-        }
-
-
-        await interview.save()
-
-        await redis.del(`interviews:${userId}`).catch(() => console.warn("Could not refresh interview history"));
-
-        return res.status(200).json({
-
-            success: true,
-
-            completed: false,
-
-            currentQuestion: interview.currentQuestion,
-
-            question:
-                interview.questions[
-                interview.currentQuestion
-                ],
-
-            feedback: result.feedback,
-
+            interview.currentQuestion++;
+            if (interview.currentQuestion === interview.questions.length) {
+                interview.status = "completed";
+                interview.set(summarizeQuestions(interview.questions));
+            }
+            await interview.save();
+            await invalidate(userId);
+            return res.json(answerResponse(interview, questionIndex));
         });
-
     } catch (error) {
-
-        if (error.name === "VersionError") {
-            return res.status(409).json({ message: "This answer was already handled. Reload the interview to continue." });
-        }
-        console.error("Interview feedback failed:", error.name, error.status ?? "");
-        return res.status(503).json({
-
-            success: false,
-
-            message: "Your answer could not be evaluated. Try submitting it again.",
-
-        });
-
+        return replyError(res, error, "Evaluation could not finish. Retry this answer.");
     }
 }
 
-
-export const getInterview = async (req, res) => {
+export async function getInterview(req, res) {
+    const { id } = req.params;
+    const userId = req.headers["x-user-id"];
+    if (!validId(id)) return res.status(404).json({ message: "Interview not found." });
     try {
-        const userId = req.headers["x-user-id"]
-        const { id } = req.params
-
-        if (!/^[a-f0-9]{24}$/i.test(id)) {
-            return res.status(404).json({ success: false, message: "Interview not found" });
+        let interview = await Interview.findOne({ _id: id, userId });
+        if (!interview) return res.status(404).json({ message: "Interview not found." });
+        const index = interview.currentQuestion;
+        const question = interview.questions[index];
+        if (interview.status === "in-progress" && question && !question.deadlineAt) {
+            const path = "questions." + index + ".deadlineAt";
+            await Interview.updateOne({ _id: id, userId, currentQuestion: index, status: "in-progress", [path]: null },
+                { $set: { [path]: new Date(Date.now() + question.timer * 1000) }, $inc: { __v: 1 } });
+            interview = await Interview.findOne({ _id: id, userId });
         }
-
-        const interview = await Interview.findOne({
-            _id: id,
-            userId
-        })
-        if (!interview) {
-            return res.status(404).json({
-                success: false,
-                message: "Interview not found",
-            });
-        }
-
-        return res.status(200).json({
-            success: true,
-            interview,
-        });
+        return res.set("Cache-Control", "no-store").json({ success: true, interview: publicInterview(interview), serverTime: Date.now() });
     } catch (error) {
-        console.log(error);
-
-        return res.status(500).json({
-
-            success: false,
-
-            message: error.message,
-
-        });
+        return replyError(res, error);
     }
 }
 
-
-export const getAllInterviews = async (req, res) => {
+export async function cancelInterview(req, res) {
+    const { id } = req.params;
+    const userId = req.headers["x-user-id"];
+    if (!validId(id)) return res.status(404).json({ message: "Interview not found." });
     try {
-        const userId = req.headers["x-user-id"]
+        return await withRequestLock("interview:work:" + id, async () => {
+            const interview = await Interview.findOne({ _id: id, userId });
+            if (!interview) return res.status(404).json({ message: "Interview not found." });
+            if (interview.status === "completed") return res.status(409).json({ message: "A completed interview cannot be cancelled." });
+            if (interview.status !== "cancelled") {
+                interview.status = "cancelled";
+                await interview.save();
+            }
+            await invalidate(userId);
+            return res.json({ success: true });
+        });
+    } catch (error) {
+        return replyError(res, error);
+    }
+}
 
-        const cache = await redis.get(`interviews:${userId}`)
-
-        if (cache) {
-            console.log("✅ Data served from Redis")
-            return res.status(200).json(JSON.parse(cache))
+export async function getAllInterviews(req, res) {
+    const userId = req.headers["x-user-id"];
+    try {
+        const key = "interviews:" + userId;
+        const cached = await redis.get(key).catch(() => null);
+        if (cached) {
+            const payload = JSON.parse(cached);
+            if (payload.stats?.answeredQuestions !== undefined) return res.json(payload);
         }
-
-        const interviews = await Interview.find({ userId }).sort({ createdAt: -1 })
-
-        const completed = interviews.filter((item) => item.status === "completed")
-
-        const totalQuestions = interviews.reduce((sum, item) => sum + item.questions.length, 0)
-
-        const averageScore = completed.length > 0 ? Number(
-            (completed.reduce((sum, item) => sum + item.overallScore, 0)) / completed.length).toFixed(1) : 0
-
-
+        const records = await Interview.find({ userId }).sort({ createdAt: -1 }).lean();
+        const completed = records.filter(item => item.status === "completed");
+        const questions = records.flatMap(item => item.questions);
         const stats = {
-            totalInterviews: interviews.length,
-            totalQuestions,
-            completed: completed.length,
-            averageScore
+            totalInterviews: records.length, totalQuestions: questions.length, completed: completed.length,
+            answeredQuestions: questions.filter(item => item.code || (item.userAnswer?.trim() && item.userAnswer !== legacyTimeout)).length,
+            averageScore: completed.length ? completed.reduce((sum, item) => sum + item.overallScore, 0) / completed.length : 0,
+        };
+        function averages(type) {
+            const interviews = completed.filter(item => item.type === type);
+            const totals = new Map();
+            for (const item of interviews.flatMap(interview => interview.questions)) {
+                if ((item.outcome && item.outcome !== "evaluated") || item.userAnswer === legacyTimeout) continue;
+                const criteria = item.feedback?.breakdown?.length ? item.feedback.breakdown.map(part => [part.criterion, part.score * 100 / part.weight])
+                    : [["Correctness", item.feedback?.correctness], ["Clarity", item.feedback?.clarity], ["Relevance", item.feedback?.relevance], ["Detail", item.feedback?.detail], ["Efficiency", item.feedback?.efficiency], ["Communication", item.feedback?.communication], ["Problem solving", item.feedback?.problemSolving], ["Creativity", item.feedback?.creativity]];
+                for (const [name, score] of criteria) {
+                    if (!Number.isFinite(score)) continue;
+                    const item = totals.get(name) ?? { total: 0, count: 0 };
+                    totals.set(name, { total: item.total + score, count: item.count + 1 });
+                }
+            }
+            return [interviews.length, Array.from(totals, ([skill, entry]) => ({ skill, score: Math.round(entry.total / entry.count) }))];
         }
-
-
-        const getAverageData = (list) => {
-            if (!list.length) {
-                return [
-                    { skill: "Correctness", score: 0 },
-                    { skill: "Clarity", score: 0 },
-                    { skill: "Relevance", score: 0 },
-                    { skill: "Detail", score: 0 },
-                    { skill: "Efficiency", score: 0 },
-                    { skill: "Communication", score: 0 },
-                    { skill: "Problem solving", score: 0 },
-                    { skill: "Creativity", score: 0 },
-                ];
-            }
-
-            const total = {
-                correctness: 0,
-                clarity: 0,
-                relevance: 0,
-                detail: 0,
-                efficiency: 0,
-                communication: 0,
-                problemSolving: 0,
-                creativity: 0,
-            }
-
-            list.forEach((interview) => {
-                interview.questions.forEach((q) => {
-                    total.correctness += q.feedback.correctness || 0;
-                    total.clarity += q.feedback.clarity || 0;
-                    total.relevance += q.feedback.relevance || 0;
-                    total.detail += q.feedback.detail || 0;
-                    total.efficiency += q.feedback.efficiency || 0;
-                    total.communication += q.feedback.communication || 0;
-                    total.problemSolving += q.feedback.problemSolving || 0;
-                    total.creativity += q.feedback.creativity || 0;
-
-                })
-            })
-
-            const count = list.reduce((sum, item) => sum + item.questions.length, 0)
-
-            if (count === 0) {
-                return [
-                    { skill: "Correctness", score: 0 },
-                    { skill: "Clarity", score: 0 },
-                    { skill: "Relevance", score: 0 },
-                    { skill: "Detail", score: 0 },
-                    { skill: "Efficiency", score: 0 },
-                    { skill: "Communication", score: 0 },
-                    { skill: "Problem solving", score: 0 },
-                    { skill: "Creativity", score: 0 },
-                ];
-            }
-
-
-            return [
-                {
-                    skill: "Correctness",
-                    score: Math.round(total.correctness / count)
-                },
-                {
-                    skill: "Clarity",
-                    score: Math.round(total.clarity / count),
-                },
-
-                {
-                    skill: "Relevance",
-                    score: Math.round(total.relevance / count),
-                },
-
-                {
-                    skill: "Detail",
-                    score: Math.round(total.detail / count),
-                },
-
-                {
-                    skill: "Efficiency",
-                    score: Math.round(total.efficiency / count),
-                },
-
-                {
-                    skill: "Communication",
-                    score: Math.round(total.communication / count),
-                },
-
-                {
-                    skill: "Problem solving",
-                    score: Math.round(total.problemSolving / count),
-                },
-
-                {
-                    skill: "Creativity",
-                    score: Math.round(total.creativity / count),
-                },
-
-
-            ]
-        }
-
-            const technicalInterviews = completed.filter((item) => item.type === "technical")
-
-            const HrInterviews = completed.filter((item) => item.type === "hr")
-
-
-            const technicalData = getAverageData(technicalInterviews)
-
-            const hrData = getAverageData(HrInterviews)
-
-            const technicalCount = technicalInterviews.length
-
-            const hrCount = HrInterviews.length
-
-            const payload = {
-                success: true,
-                interviews,
-                stats,
-                technicalData,
-                hrData,
-                technicalCount,
-                hrCount,
-            }
-
-            await redis.set(`interviews:${userId}`, JSON.stringify(payload), "EX", 600)
-
-
-            return res.status(200).json(payload);
-
-        
-
-
+        const [technicalCount, technicalData] = averages("technical");
+        const [hrCount, hrData] = averages("hr");
+        const interviews = records.map(({ _id, role, type, status, currentQuestion, createdAt }) => ({ _id, role, type, status, currentQuestion, createdAt }));
+        const payload = { success: true, interviews, stats, technicalCount, technicalData, hrCount, hrData };
+        await redis.set(key, JSON.stringify(payload), "EX", 600).catch(() => console.warn("Could not cache interview history"));
+        return res.json(payload);
     } catch (error) {
-        console.log(error)
-        return res.status(500).json({
-
-            success: false,
-
-            message: error.message,
-
-        });
+        return replyError(res, error);
     }
 }
-
-

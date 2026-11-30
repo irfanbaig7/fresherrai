@@ -202,6 +202,9 @@ html:has(.fai-login[open]) { overflow: hidden; }
         color: var(--fai-ink);
     }
     .print-report .report-scorecard { background: var(--fai-field); }
+    .print-report .interview-code { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
+    .print-report .interview-question-report > summary { break-after: avoid; }
+    .print-report .interview-question-report section > h4 { break-after: avoid; }
     .resume-paper { box-shadow: none; }
 }
 

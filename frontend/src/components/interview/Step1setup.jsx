@@ -18,6 +18,7 @@ function Step1setup({ user, setUser }) {
     const { resume } = useSelector((state) => state.resume)
     const fileInput = useRef(null)
     const [role, setRole] = useState('')
+    const [experienceLevel, setExperienceLevel] = useState('fresher')
     const [type, setType] = useState('technical')
     const [useResume, setUseResume] = useState(Boolean(resume))
     const [file, setFile] = useState(null)
@@ -66,7 +67,13 @@ function Step1setup({ user, setUser }) {
         setStarting(true)
         setStartError('')
         try {
-            const result = await startInterview({ role: role.trim(), type, useResume, resume: useResume ? resume : undefined })
+            const resumeContext = useResume ? {
+                skills: resume.skills,
+                experience: resume.experience,
+                projects: resume.projects,
+                suggestedRole: resume.suggestedRole,
+            } : undefined
+            const result = await startInterview({ role: role.trim(), type, experienceLevel, useResume, resume: resumeContext })
             setUser((previous) => ({ ...previous, interviewCoin: result.interviewCoin }))
             navigate(`/interview/${result.interviewId}`)
         } catch (error) {
@@ -112,6 +119,15 @@ function Step1setup({ user, setUser }) {
                                 </button>
                             )}
                         </div>
+                        <label className="mt-5 block text-sm font-semibold">
+                            Experience level
+                            <select value={experienceLevel} onChange={event => setExperienceLevel(event.target.value)} disabled={busy}
+                                className="mt-2 block min-h-11 w-full border border-[var(--fai-field-border)] field-surface px-3">
+                                <option value="fresher">Fresher or early career</option>
+                                <option value="mid">Experienced</option>
+                                <option value="senior">Senior</option>
+                            </select>
+                        </label>
                         <fieldset className="mt-5">
                             <legend className="text-sm font-semibold">Interview type</legend>
                             <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -158,6 +174,10 @@ function Step1setup({ user, setUser }) {
                                                 <span className="min-w-0 break-all">{file.name}</span>
                                             </p>
                                             <p id="interview-upload-hint" className="mt-1 text-xs text-[var(--fai-muted)]">Upload this PDF before starting the interview.</p>
+                                            <button type="button" disabled={busy} className="mt-2 min-h-11 text-sm underline"
+                                                onClick={() => { setFile(null); setUploadError(''); if (fileInput.current) fileInput.current.value = '' }}>
+                                                Cancel upload
+                                            </button>
                                             <button type="button" onClick={uploadResume} disabled={busy} aria-describedby="interview-upload-hint"
                                                 className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 control-shape bg-[var(--fai-action)] px-4 py-2 text-base font-semibold text-[var(--fai-on-action)] hover:bg-[var(--fai-action-hover)] disabled:cursor-not-allowed disabled:opacity-60">
                                                 <FiUploadCloud className="shrink-0" aria-hidden /> {uploading ? 'Analyzing resume…' : 'Upload resume'}

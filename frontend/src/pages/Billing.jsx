@@ -182,7 +182,7 @@ function Billing({ user, setUser }) {
                     <summary className="cursor-pointer py-3 text-sm font-semibold text-[var(--fai-accent)] focus-visible:outline-2 focus-visible:outline-[var(--fai-accent)]">Coin costs</summary>
                     <dl className="grid gap-x-6 pb-3 text-sm sm:grid-cols-2">
                         {[
-                            ['PDF export', 10],
+                            ['Resume PDF export', 10],
                             ['Resume Analysis', 10],
                             ['AI Job Match', 10],
                             ['AI STAR Coach', 10],

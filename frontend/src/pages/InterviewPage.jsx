@@ -12,9 +12,9 @@ function InterviewPage({ user, setUser, report = false }) {
 
     useEffect(() => {
         let active = true
-        getInterview(id).then(({ interview }) => {
+        getInterview(id).then(({ interview, serverTime }) => {
             if (!interview) throw new Error('Interview unavailable')
-            if (active) setResource({ id, attempt, interview })
+            if (active) setResource({ id, attempt, interview, serverTime })
         }).catch((error) => {
             const message = error.response?.status === 404 || error.response?.status === 400
                 ? 'This interview could not be found.'
@@ -31,6 +31,7 @@ function InterviewPage({ user, setUser, report = false }) {
         </main>
     }
     const interview = current.interview
+    if (interview?.status === 'cancelled') return <Navigate to="/dashboard" replace />
     const question = interview?.questions?.[interview.currentQuestion]
     if (current.error || (!report && interview.status !== 'completed' && !question)) {
         return (
@@ -52,11 +53,13 @@ function InterviewPage({ user, setUser, report = false }) {
     }
     if (report) return <Navigate to={`/interview/${id}`} replace />
 
-    return <Step2interview key={id} user={user} interviewData={{
+    return <Step2interview key={id + ':' + interview.currentQuestion} user={user}
+        onNext={() => setAttempt(value => value + 1)} interviewData={{
         interviewId: interview._id,
         currentQuestion: interview.currentQuestion,
         totalQuestions: interview.questions.length,
         question,
+        serverTime: current.serverTime,
     }} />
 }
 

@@ -15,11 +15,15 @@ function account(connection, userId) {
     return { users, userId: new connection.base.Types.ObjectId(userId) };
 }
 
-export async function checkCoins(connection, userId, cost) {
+export async function getCoinBalance(connection, userId) {
     const user = account(connection, userId);
     const match = await user.users.findOne({ _id: user.userId }, { projection: { interviewCoin: 1 } });
     if (!match) throw new CoinError(401, "Sign in again to continue.");
-    if (match.interviewCoin < cost) throw new CoinError(403, `You need ${cost} coins for this action.`);
+    return match.interviewCoin;
+}
+
+export async function checkCoins(connection, userId, cost) {
+    if (await getCoinBalance(connection, userId) < cost) throw new CoinError(403, `You need ${cost} coins for this action.`);
 }
 
 export async function saveWithCoins(connection, req, cost, save) {

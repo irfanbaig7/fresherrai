@@ -21,7 +21,7 @@ app.get("/" , (req,res)=>{
 app.use("/", requireSession, interviewRouter)
 
 
-app.listen(PORT , ()=>{
+app.listen(PORT, process.env.HOST, () => {
     console.log(`Interview-service Started on ${PORT}`)
     connectDB()
 })

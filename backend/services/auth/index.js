@@ -17,7 +17,7 @@ const PORT = process.env.PORT || 6001
 
 app.use("/",authRouter);
 
-app.listen(PORT,() => {
+app.listen(PORT, process.env.HOST, () => {
     console.log( `Auth Service Started on ${PORT}`);
     connectDb()
   }

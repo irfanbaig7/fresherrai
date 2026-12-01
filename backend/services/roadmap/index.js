@@ -15,7 +15,7 @@ const PORT = process.env.PORT || 6004
 app.get("/", (_req, res) => res.json({ service: "roadmap", ok: true }))
 app.use("/", requireSession, roadmapRouter)
 
-app.listen(PORT , ()=>{
+app.listen(PORT, process.env.HOST, () => {
     console.log(`Roadmap-service Started on ${PORT}`)
     connectDB()
     

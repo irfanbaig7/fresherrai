@@ -16,9 +16,11 @@ const Roadmap = lazy(() => import('./pages/Roadmap'))
 const Billing = lazy(() => import('./pages/Billing'))
 const CareerCoach = lazy(() => import('./pages/CareerCoach'))
 
-function Loading() {
+function Loading({ waitingForServer = false }) {
   return <main className="grid min-h-dvh place-items-center bg-[var(--fai-canvas)] text-[var(--fai-ink)]">
-    <p role="status" className="status-chip bg-[var(--fai-surface)] px-5 py-3 font-semibold">Loading {brandName}…</p>
+    <p role="status" className="status-chip bg-[var(--fai-surface)] px-5 py-3 font-semibold">
+      {waitingForServer ? 'The server is starting. This can take about a minute.' : `Loading ${brandName}…`}
+    </p>
   </main>
 }
 
@@ -35,21 +37,41 @@ function App() {
   const [user,setUser]= useState(null)
   const [loading , setLoading] = useState(true)
   const [sessionFailed, setSessionFailed] = useState(false)
+  const [waitingForServer, setWaitingForServer] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const dispatch = useDispatch()
   const userId = user?.userId ?? user?._id
 
 
   useEffect(() => {
-    let active = true
-    getCurrentUser().then((data) => {
-      if (active) setUser(data?.user ?? null)
-    }).catch(() => {
-      if (active) setSessionFailed(true)
-    }).finally(() => {
-      if (active) setLoading(false)
-    })
-    return () => { active = false }
+    const controller = new AbortController()
+    const retryUntil = Date.now() + (import.meta.env.PROD ? 90_000 : 0)
+    let retryTimer
+
+    async function loadSession() {
+      try {
+        const data = await getCurrentUser({ signal: controller.signal })
+        if (controller.signal.aborted) return
+        setUser(data?.user ?? null)
+      } catch (error) {
+        if (controller.signal.aborted) return
+        const status = error.response?.status
+        if ((!status || status >= 500) && Date.now() + 3000 < retryUntil) {
+          setWaitingForServer(true)
+          retryTimer = window.setTimeout(loadSession, 3000)
+          return
+        }
+        setSessionFailed(true)
+      }
+      setWaitingForServer(false)
+      setLoading(false)
+    }
+
+    loadSession()
+    return () => {
+      controller.abort()
+      window.clearTimeout(retryTimer)
+    }
   }, [attempt])
 
   useEffect(() => {
@@ -67,9 +89,8 @@ function App() {
     setAttempt(value => value + 1)
   }
 
-  if (loading) return <Loading />
-  if (sessionFailed && pathname === '/') return <Home setUser={setUser} retrySession={retrySession} />
-  if (sessionFailed) return <main className="grid min-h-dvh place-items-center bg-[var(--fai-canvas)] p-4 text-[var(--fai-ink)]">
+  if (loading && (!waitingForServer || pathname !== '/')) return <Loading waitingForServer={waitingForServer} />
+  if (sessionFailed && pathname !== '/') return <main className="grid min-h-dvh place-items-center bg-[var(--fai-canvas)] p-4 text-[var(--fai-ink)]">
     <div role="alert" className="surface-panel w-full max-w-md p-6">
       <h1 className="text-lg font-semibold">{brandName} could not reach the server.</h1>
       <div className="mt-3 flex flex-wrap items-center gap-4">
@@ -85,7 +106,11 @@ function App() {
    <ResetPageScroll />
    <Routes>
     <Route path='/' element={
-      user ? <Navigate to="/dashboard" replace/> : <Home setUser={setUser}/>
+      user ? <Navigate to="/dashboard" replace/> : <Home
+        setUser={setUser}
+        sessionPending={waitingForServer}
+        retrySession={sessionFailed ? retrySession : undefined}
+      />
       }/>
 
     <Route path='/dashboard' element={

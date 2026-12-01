@@ -10,14 +10,14 @@ For the local frontend, set `VITE_BACKEND_URL=http://localhost:8000` and configu
 
 ## Release configuration
 
-### Render backend and Vercel frontend
+### Render Free backend and Vercel Hobby frontend
 
-1. Import `render.yaml` as a Blueprint from the release branch. It defines one public gateway and five private services in Singapore on paid Render instances. Review the compute charges before creating the Blueprint. Render will prompt for the values under `sync: false` on first import. Use a reachable Redis endpoint shared by all six services and the service-specific MongoDB connection URLs from the same replica set. Keep the auth database name `user`, or set `AUTH_DB_NAME` to the actual auth database in the resume and billing services.
+1. Import `render.yaml` as a Blueprint from the release branch. It uses one Render Free web service and one Render Free Key Value instance in Singapore. Only the gateway listens publicly. The other five HTTP services run in Node.js worker threads and listen on loopback. Render prompts for the values under `sync: false` on first import. Set `MONGODB_URL` to a transaction-capable MongoDB URI, such as an Atlas Free replica set. Give the application database user access to `user`, `resume`, `interview`, `Roadmap` and `Billing`. Set `AUTH_DB_NAME` if the auth database uses a different name. Allow the Render service's outbound IP ranges in Atlas.
 2. Import the same Git repository into Vercel with `frontend` as the root directory and Node.js 22.x selected. Set `PREPOK_RENDER_URL` to the gateway's HTTPS origin, `VITE_FIREBASE_APIKEY` to the Firebase web API key, and `VITE_RAZORPAY_KEY_ID` to the same `rzp_test_` key used by billing. Leave `VITE_BACKEND_URL` unset. Vercel forwards `/api` to Render so the browser can use the first-party session cookie and handles direct links to React pages.
 3. Set `FRONTEND_URL` on the Render gateway to the Vercel public HTTPS origin. Authorize the Vercel hostname in Firebase Authentication and confirm that Google sign-in is enabled. Authorize the specific preview hostname too if testing Google sign-in on a Preview deployment.
-4. In the Razorpay Test Mode dashboard, register `https://<render-gateway-host>/api/billing/webhook` for `payment.captured`. Set the same webhook signing secret in the billing service's `RAZORPAY_WEBHOOK_SECRET`.
+4. In the Razorpay Test Mode dashboard, register `https://<render-gateway-host>/api/billing/webhook` for `payment.captured`. Set the same webhook signing secret in the Render web service's `RAZORPAY_WEBHOOK_SECRET`.
 
-Pass the release checks below on the hosted environment before promoting the frontend to production.
+Use this setup for a personal, noncommercial demo under Vercel Hobby. Render can take about a minute to wake after 15 minutes of inactivity. The page retries the session check while the backend starts. A Free Key Value restart can sign users out. Interviews, assessments and balances persist in MongoDB. For a strict zero-cost setup, keep the Render workspace without a payment method so quota overages pause usage instead of incurring charges. Pass the release checks below on the hosted environment before promoting the frontend.
 
 ### Single-origin Docker deployment
 

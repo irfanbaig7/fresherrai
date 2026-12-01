@@ -30,7 +30,7 @@ app.use((error, _req, res, next) => {
 
 
 
-app.listen(PORT , ()=>{
+app.listen(PORT, process.env.HOST, () => {
     console.log(`Resume-service Started on ${PORT}`)
     connectDB()
 })

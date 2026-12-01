@@ -19,7 +19,7 @@ app.get("/",(req,res)=>{
 
 app.use("/",billingRouter)
 
-app.listen(PORT , ()=>{
+app.listen(PORT, process.env.HOST, () => {
     console.log(`Billing-service Started on ${PORT}`)
     connectDB()
     

@@ -1,7 +1,7 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import Home from './pages/Home'
-import { getCurrentUser } from './apis/user.api'
+import { waitForSession } from './apis/user.api'
 import { useDispatch } from 'react-redux'
 import { loadResume, setResume } from './redux/resumeSlice'
 import { brandName } from './utils/brand'
@@ -16,10 +16,10 @@ const Roadmap = lazy(() => import('./pages/Roadmap'))
 const Billing = lazy(() => import('./pages/Billing'))
 const CareerCoach = lazy(() => import('./pages/CareerCoach'))
 
-function Loading({ waitingForServer = false }) {
+function Loading({ message = `Loading ${brandName}…` }) {
   return <main className="grid min-h-dvh place-items-center bg-[var(--fai-canvas)] text-[var(--fai-ink)]">
     <p role="status" className="status-chip bg-[var(--fai-surface)] px-5 py-3 font-semibold">
-      {waitingForServer ? 'The server is starting. This can take about a minute.' : `Loading ${brandName}…`}
+      {message}
     </p>
   </main>
 }
@@ -37,41 +37,23 @@ function App() {
   const [user,setUser]= useState(null)
   const [loading , setLoading] = useState(true)
   const [sessionFailed, setSessionFailed] = useState(false)
-  const [waitingForServer, setWaitingForServer] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const sessionRequest = useRef(null)
   const dispatch = useDispatch()
   const userId = user?.userId ?? user?._id
 
 
   useEffect(() => {
     const controller = new AbortController()
-    const retryUntil = Date.now() + (import.meta.env.PROD ? 90_000 : 0)
-    let retryTimer
-
-    async function loadSession() {
-      try {
-        const data = await getCurrentUser({ signal: controller.signal })
-        if (controller.signal.aborted) return
-        setUser(data?.user ?? null)
-      } catch (error) {
-        if (controller.signal.aborted) return
-        const status = error.response?.status
-        if ((!status || status >= 500) && Date.now() + 3000 < retryUntil) {
-          setWaitingForServer(true)
-          retryTimer = window.setTimeout(loadSession, 3000)
-          return
-        }
-        setSessionFailed(true)
-      }
-      setWaitingForServer(false)
-      setLoading(false)
-    }
-
-    loadSession()
-    return () => {
-      controller.abort()
-      window.clearTimeout(retryTimer)
-    }
+    sessionRequest.current = controller
+    waitForSession(controller.signal).then(data => {
+      if (!controller.signal.aborted) setUser(data?.user ?? null)
+    }).catch(() => {
+      if (!controller.signal.aborted) setSessionFailed(true)
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false)
+    })
+    return () => controller.abort()
   }, [attempt])
 
   useEffect(() => {
@@ -89,7 +71,14 @@ function App() {
     setAttempt(value => value + 1)
   }
 
-  if (loading && (!waitingForServer || pathname !== '/')) return <Loading waitingForServer={waitingForServer} />
+  function finishSignIn(signedInUser) {
+    sessionRequest.current?.abort()
+    setUser(signedInUser)
+    setSessionFailed(false)
+    setLoading(false)
+  }
+
+  if (loading && pathname !== '/') return <Loading message="Opening your workspace…" />
   if (sessionFailed && pathname !== '/') return <main className="grid min-h-dvh place-items-center bg-[var(--fai-canvas)] p-4 text-[var(--fai-ink)]">
     <div role="alert" className="surface-panel w-full max-w-md p-6">
       <h1 className="text-lg font-semibold">{brandName} could not reach the server.</h1>
@@ -106,11 +95,7 @@ function App() {
    <ResetPageScroll />
    <Routes>
     <Route path='/' element={
-      user ? <Navigate to="/dashboard" replace/> : <Home
-        setUser={setUser}
-        sessionPending={waitingForServer}
-        retrySession={sessionFailed ? retrySession : undefined}
-      />
+      user ? <Navigate to="/dashboard" replace/> : <Home onSignIn={finishSignIn} />
       }/>
 
     <Route path='/dashboard' element={
